@@ -84,7 +84,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 /* 増減の大きな表示（画面中央の半透明の帯） */
 #bigd{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);z-index:15;pointer-events:none;opacity:0;transition:opacity .45s}
 #bigd.show{opacity:1;transition:none}
-#bigd .band{background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;gap:.4em;padding:.12em .4em;white-space:nowrap;overflow:hidden;line-height:1.1}
+#bigd .band{display:flex;align-items:center;justify-content:center;gap:.4em;padding:.75em .4em;white-space:nowrap;overflow:hidden;line-height:1.1}
 #bigd .bn{font-weight:800}
 #bigd .bv{line-height:1;font-variant-numeric:tabular-nums lining-nums;text-shadow:0 0 .03em rgba(0,0,0,.55),0 .02em .09em rgba(0,0,0,.5),0 0 .18em rgba(0,0,0,.25)}
 #bigd .bv.isneg{color:#ff1f1f!important}
@@ -348,8 +348,9 @@ function bigShow(i,d,label,key){
  if(bigKey===key&&bigd.classList.contains('show'))bigAcc+=d;else{bigKey=key;bigAcc=d;}
  const inv=!!st.invert,[cr,cg,cb]=rgb(p.color);
  /* 帯：通常はプレイヤーカラーの半透明＋白文字、色反転時は白の半透明＋プレイヤーカラー文字 */
- bigBand.style.background=inv?'rgba(255,255,255,.88)':`rgba(${cr},${cg},${cb},.82)`;
- bigBand.style.borderTop=bigBand.style.borderBottom=inv?('4px solid '+p.color):'0';
+ /* 上端・下端は外側に向かって透明になるグラデーション */
+ const bc=inv?[255,255,255,.88]:[cr,cg,cb,.82],c0=`rgba(${bc[0]},${bc[1]},${bc[2]},0)`,c1=`rgba(${bc[0]},${bc[1]},${bc[2]},${bc[3]})`;
+ bigBand.style.background=`linear-gradient(to bottom,${c0} 0%,${c1} 24%,${c1} 76%,${c0} 100%)`;
  bigN.textContent=p.name+(label?'  '+label:'');bigN.style.color=inv?invName(p.color):textColor(p.color);bigN.style.fontFamily=nameFontStack();
  bigV.style.color=inv?p.color:'#fff';
  bigV.textContent=(bigAcc>0?'+':bigAcc<0?minusChar():'±')+Math.abs(bigAcc);
