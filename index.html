@@ -26,8 +26,12 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #board,#board *{touch-action:none}
 html,body{height:100%;background:#0d0d0f;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;font-family:-apple-system,"Hiragino Sans",sans-serif;color:#eee}
-#board{position:fixed;inset:0;display:grid;gap:6px;
-  padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+/* 上部の操作バー（得点表示とは重ならない独立領域） */
+#bar{position:fixed;left:0;right:0;top:0;height:calc(52px + env(safe-area-inset-top));background:#000;z-index:19}
+body.inv{background:#d4d4d8}
+body.inv #bar{background:#fff}
+#board{position:fixed;left:0;right:0;bottom:0;top:calc(52px + env(safe-area-inset-top));display:grid;gap:6px;
+  padding:0 max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
 .panel{border-radius:14px;display:flex;flex-direction:column;overflow:hidden;position:relative;min-width:0;min-height:0}
 .name{flex:0 0 auto;display:flex;align-items:center;gap:.5em;padding:0 .6em;white-space:nowrap;overflow:hidden;line-height:1}
 .name .t{overflow:hidden;text-overflow:ellipsis}
@@ -65,15 +69,25 @@ html,body{height:100%;background:#0d0d0f;overflow:hidden;-webkit-user-select:non
 .hit.dn{bottom:calc(-1*var(--eb,0px));height:calc(50% + var(--eb,0px))}
 .hit::after{content:"";position:absolute;inset:0;background:currentColor;opacity:0;transition:opacity .25s}
 .hit.flash::after{opacity:.18;transition:none}
-#ctrl{position:fixed;z-index:20;display:flex;gap:6px;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}
-#ctrl button{width:40px;height:40px;border-radius:20px;border:0;background:rgba(0,0,0,.35);color:#fff;font-size:20px;opacity:.45;display:flex;align-items:center;justify-content:center}
+#ctrl{position:fixed;z-index:20;display:flex;gap:6px;top:calc(6px + env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}
+#ctrl button{width:40px;height:40px;border-radius:20px;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:20px;opacity:.45;display:flex;align-items:center;justify-content:center}
 #ctrl button:active{opacity:.9}
 #ctrl #resetBtn{font-weight:800;font-size:17px}
 #ctrl #resetBtn.armed{width:auto;padding:0 12px;background:#c62828;opacity:1;font-size:14px}
-#ctrl.left{right:auto;left:max(8px,env(safe-area-inset-left))}
-#ctrl .mode{display:flex;height:40px;border-radius:20px;overflow:hidden;background:rgba(0,0,0,.4)}
+#ctrl .mode{display:flex;height:40px;border-radius:20px;overflow:hidden;background:rgba(255,255,255,.1)}
 #ctrl .mode button{width:auto;height:40px;border-radius:0;background:none;padding:0 11px;font-size:14px;font-weight:700;opacity:.45}
 #ctrl .mode button.on{background:rgba(255,255,255,.22);opacity:1}
+body.inv #ctrl button{color:#222}
+body.inv #ctrl>button:not(.armed),body.inv #ctrl .mode{background:rgba(0,0,0,.07)}
+body.inv #ctrl .mode button.on{background:rgba(0,0,0,.16)}
+body.inv #ctrl #resetBtn.armed{color:#fff}
+/* 増減の大きな表示（画面中央の半透明の帯） */
+#bigd{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);z-index:15;pointer-events:none;opacity:0;transition:opacity .45s}
+#bigd.show{opacity:1;transition:none}
+#bigd .band{background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;gap:.4em;padding:.12em .4em;white-space:nowrap;overflow:hidden;line-height:1.1}
+#bigd .bn{font-weight:800}
+#bigd .bv{line-height:1;font-variant-numeric:tabular-nums lining-nums;text-shadow:0 0 .03em rgba(0,0,0,.55),0 .02em .09em rgba(0,0,0,.5),0 0 .18em rgba(0,0,0,.25)}
+#bigd .bv.isneg{color:#ff1f1f!important}
 .rh{display:flex;align-items:center;justify-content:center;color:#8a8a90;font-weight:700;white-space:nowrap;overflow:hidden;min-width:0}
 .rcell{position:relative;display:flex;min-width:0;min-height:0;border-radius:6px;overflow:hidden}
 .rcell .digits{flex:1;padding:0;text-shadow:0 0 .05em #fff,0 0 .12em #fff,0 0 .22em rgba(255,255,255,.8)}
@@ -111,6 +125,8 @@ html,body{height:100%;background:#0d0d0f;overflow:hidden;-webkit-user-select:non
 </head>
 <body>
 <div id="board"></div>
+<div id="bar"></div>
+<div id="bigd"><div class="band"><span class="bn"></span><span class="bv"></span></div></div>
 <div id="ctrl"><div class="mode" id="modeSw"><button data-m="total">合計</button><button data-m="round">ラウンド</button><button data-m="sub">サブ</button></div><button id="resetBtn" aria-label="点数リセット">0</button><button id="undoBtn" aria-label="元に戻す">↶</button><button id="setBtn" aria-label="設定">⚙</button></div>
 <div id="sheet"><div class="box" id="box"></div></div>
 <div id="rnm"><div class="box" style="width:min(420px,100%)"><h2 id="rnmT">見出し</h2>
@@ -154,7 +170,7 @@ const FONTS=[
 ];
 const defPlayer=i=>({name:'プレイヤー'+(i+1),color:PALETTE[i%PALETTE.length],score:0,rounds:[]});
 let st={digits:3,font:0,customFont:'',bold:true,lines:true,neg:true,scale:100,rows:null,cols:null,
-  mode:'total',rounds:3,rdigits:2,subPct:30,totW:30,invert:false,nameScale:100,negRed:false,subStyle:'num',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
+  mode:'total',rounds:3,rdigits:2,subPct:30,totW:30,invert:false,bigDelta:false,nameFont:'',nameScale:100,negRed:false,subStyle:'num',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.players)){if(s.v!==2&&s.v!==3&&typeof s.font==='number')s.font+=2;if(s.v!==3&&typeof s.font==='number'&&s.font>=2)s.font+=8;st=Object.assign(st,s);}}catch(e){}
 st.v=3;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
@@ -183,6 +199,9 @@ const fOpt=()=>(FONTS[st.font]&&FONTS[st.font][2])||{};
 const isDigital=()=>!!fOpt().plain;
 const minusChar=()=>fOpt().minus||'−';
 const plainFont='"Hiragino Sans",-apple-system,sans-serif';
+/* 名前のフォント：自動＝数字フォントに合わせる（数字専用フォントのときは標準フォント） */
+const NAME_FONTS=()=>[['自動（数字のフォントに合わせる）','']].concat(FONTS.filter(f=>!f[2]&&f[1]!=='custom'));
+function nameFontStack(){const f=NAME_FONTS().find(x=>x[0]===st.nameFont);if(f&&f[1])return f[1];return isDigital()?plainFont:fontStack();}
 function roundsOf(p){if(!Array.isArray(p.rounds))p.rounds=[];while(p.rounds.length<st.rounds)p.rounds.push(0);if(p.rounds.length>st.rounds)p.rounds.length=st.rounds;return p.rounds;}
 const totalOf=p=>roundsOf(p).reduce((a,b)=>a+b,0);
 /* 現在フォントの数字幅（em比）を実測 */
@@ -235,7 +254,7 @@ function build(){
  board.classList.toggle('lines',!!st.lines);
  board.classList.toggle('negred',!!st.negRed);
  document.querySelectorAll('#modeSw button').forEach(b=>b.classList.toggle('on',b.dataset.m===st.mode));
- document.getElementById('ctrl').classList.toggle('left',st.mode==='round');
+ document.body.classList.toggle('inv',!!st.invert);
  measure();
  if(st.mode==='round')buildRound();else buildTotal();
  try{document.fonts.load((st.bold?'700 ':'400 ')+'100px '+fontStack(),'0123456789-').then(()=>{measure();layout();});}catch(e){}
@@ -252,7 +271,7 @@ function buildTotal(){
   const t=document.createElement('span');t.className='t';t.textContent=p.name;
   t.addEventListener('pointerdown',e=>e.stopPropagation());t.addEventListener('pointerup',e=>{e.preventDefault();e.stopPropagation();openRename('p',i);});
   const dl=document.createElement('span');dl.className='delta';
-  nm.append(t,dl);if(isDigital())nm.style.fontFamily=plainFont;
+  nm.append(t,dl);nm.style.fontFamily=nameFontStack();
   const {dg,cells}=makeDigits(st.digits,d=>tap(i,d));
   dg.style.color=inv?p.color:'#fff';  /* 得点の数字：通常は白、色反転時はプレイヤーカラー */
   dg.classList.add('shadownum');  /* 全色で影 */
@@ -312,12 +331,34 @@ function renderEmoji(e,v){
 }
 function subTap(i,d){
  const p=st.players[i];const v=p.sub||0;const nv=Math.max(st.neg?-999:0,Math.min(9999,v+d));
- if(nv===v)return;undo.push({i,r:-2,v});if(undo.length>300)undo.shift();p.sub=nv;save();render(i);}
+ if(nv===v)return;undo.push({i,r:-2,v});if(undo.length>300)undo.shift();p.sub=nv;save();render(i);
+ bigShow(i,nv-v,st.subStyle==='emoji'?firstGrapheme(st.subEmoji):'サブ','u'+i);}
 function tap(i,d){
  const p=st.players[i];const nv=clampV(p.score+d);
  if(nv===p.score)return;
  undo.push({i,r:-1,v:p.score});if(undo.length>300)undo.shift();
- const real=nv-p.score;p.score=nv;save();render(i);showDelta(i,real);
+ const real=nv-p.score;p.score=nv;save();render(i);showDelta(i,real);bigShow(i,real,'','s'+i);
+}
+/* 増減を画面中央に大きく表示（設定でオン）。同じプレイヤー・同じ欄の連続入力は合算 */
+const bigd=document.getElementById('bigd'),bigBand=bigd.querySelector('.band'),bigN=bigd.querySelector('.bn'),bigV=bigd.querySelector('.bv');
+let bigKey=null,bigAcc=0,bigTimer=null;
+function lum(hex){const [r,g,b]=rgb(hex).map(x=>x/255);const L=x=>x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4);return .2126*L(r)+.7152*L(g)+.0722*L(b);}
+function bigShow(i,d,label,key){
+ if(!st.bigDelta||!d)return;const p=st.players[i];if(!p)return;
+ if(bigKey===key&&bigd.classList.contains('show'))bigAcc+=d;else{bigKey=key;bigAcc=d;}
+ const inv=!!st.invert,[cr,cg,cb]=rgb(p.color);
+ /* 帯：通常はプレイヤーカラーの半透明＋白文字、色反転時は白の半透明＋プレイヤーカラー文字 */
+ bigBand.style.background=inv?'rgba(255,255,255,.88)':`rgba(${cr},${cg},${cb},.82)`;
+ bigBand.style.borderTop=bigBand.style.borderBottom=inv?('4px solid '+p.color):'0';
+ bigN.textContent=p.name+(label?'  '+label:'');bigN.style.color=inv?invName(p.color):textColor(p.color);bigN.style.fontFamily=nameFontStack();
+ bigV.style.color=inv?p.color:'#fff';
+ bigV.textContent=(bigAcc>0?'+':bigAcc<0?minusChar():'±')+Math.abs(bigAcc);
+ bigV.style.fontFamily=fontStack();bigV.style.fontWeight=st.bold?'700':'400';
+ bigV.classList.toggle('isneg',!!st.negRed&&bigAcc<0);
+ const H=innerHeight,W=innerWidth;let vf=H*0.2,nf=H*0.075;
+ bigV.style.fontSize=vf+'px';bigN.style.fontSize=nf+'px';bigBand.style.fontSize=nf+'px';
+ const need=bigBand.scrollWidth;if(need>W*0.96){const k=W*0.96/need;bigV.style.fontSize=vf*k+'px';bigN.style.fontSize=nf*k+'px';bigBand.style.fontSize=nf*k+'px';}
+ bigd.classList.add('show');clearTimeout(bigTimer);bigTimer=setTimeout(()=>{bigd.classList.remove('show');bigKey=null;},1600);
 }
 function showDelta(i,d){
  const e=els[i];e.acc+=d;
@@ -331,7 +372,7 @@ function buildRound(){
  board.style.gap='3px';
  const R=st.rounds;rEls={heads:[],rows:[]};
  for(let r=-1;r<R;r++){const h=document.createElement('div');h.className='rh'+(r<0?'':' rhe');h.textContent=r<0?'':roundName(r);
-  if(isDigital())h.style.fontFamily=plainFont;
+  h.style.fontFamily=nameFontStack();
   if(r>=0)h.addEventListener('pointerup',e=>{e.preventDefault();openRename(r);});
   board.append(h);rEls.heads.push(h);}
  st.players.forEach((p,i)=>{
@@ -340,7 +381,7 @@ function buildRound(){
   const inv=!!st.invert;
   tot.style.background=inv?'#fff':p.color;tot.style.color=inv?invName(p.color):textColor(p.color);
   const nm=document.createElement('span');nm.className='rname';nm.textContent=p.name;
-  nm.addEventListener('pointerup',e=>{e.preventDefault();openRename('p',i);});if(isDigital())nm.style.fontFamily=plainFont;
+  nm.addEventListener('pointerup',e=>{e.preventDefault();openRename('p',i);});nm.style.fontFamily=nameFontStack();
   const val=document.createElement('span');val.className='rval';val.style.color=inv?p.color:'#fff';  /* 合計の数字：通常は白、色反転時はプレイヤーカラー */
   val.classList.add('shadownum');
   tot.append(nm,val);board.append(tot);row.tot=tot;row.nm=nm;row.val=val;
@@ -387,7 +428,7 @@ function rtap(i,r,d){
  const p=st.players[i],rs=roundsOf(p);const nv=clampD(rs[r]+d,st.rdigits);
  if(nv===rs[r])return;
  undo.push({i,r,v:rs[r]});if(undo.length>300)undo.shift();
- rs[r]=nv;save();renderRow(i);
+ const real=nv-rs[r];rs[r]=nv;save();renderRow(i);bigShow(i,real,roundName(r),'r'+i+'_'+r);
 }
 
 /* ===== レイアウト ===== */
@@ -440,9 +481,9 @@ function layoutRound(){
  if(!rEls||!rEls.rows.length)return;
  const D=st.rdigits;
  unitsT=Math.max(D+1,...rEls.rows.map(r=>r.val.textContent.length));
- const cw=Math.round(document.getElementById('ctrl').getBoundingClientRect().width+12);
+
  /* 合計欄の幅は設定の％（操作ボタンが収まる幅は確保）、残りをラウンド数で等分 */
- board.style.gridTemplateColumns=`max(${cw}px,${st.totW||30}%) repeat(${st.rounds},minmax(0,1fr))`;
+ board.style.gridTemplateColumns=`${st.totW||30}% repeat(${st.rounds},minmax(0,1fr))`;
  board.style.gridTemplateRows=`${HEAD}px repeat(${st.players.length},1fr)`;
  rEls.heads.forEach(h=>h.style.fontSize=Math.min(22,HEAD*0.5)+'px');
  const r0=rEls.rows[0];
@@ -530,13 +571,15 @@ function drawSettings(){
   <select id="sBold"><option value="1"${st.bold?' selected':''}>太字</option><option value="0"${!st.bold?' selected':''}>標準</option></select>
   ${FONTS[st.font]&&FONTS[st.font][1]==='custom'?`<input type="text" id="sCustom" placeholder="例: Optima" value="${esc(st.customFont)}">`:''}
   <div class="preview" id="sPrev">0123456789 プレイヤー</div></div>
+ <div class="row"><label>名前のフォント</label><select id="sNameFont">${NAME_FONTS().map(f=>`<option value="${esc(f[0])}"${(st.nameFont||NAME_FONTS()[0][0])===f[0]?' selected':''}>${f[0]}</option>`).join('')}</select></div>
  <div class="row"><label>名前の大きさ</label><input type="range" id="sName" min="50" max="300" step="10" value="${st.nameScale||100}" style="flex:1;min-width:160px"><b id="sNameV" style="min-width:48px;text-align:right">${st.nameScale||100}%</b></div>
  <div class="row"><label>数字の大きさ</label><input type="range" id="sScale" min="30" max="100" step="5" value="${st.scale||100}" style="flex:1;min-width:160px"><b id="sScaleV" style="min-width:48px;text-align:right">${st.scale||100}%</b></div>
  <div class="row"><label>その他</label>
   <label style="color:#eee;min-width:0"><input type="checkbox" id="sLines"${st.lines?' checked':''}> 区切り線</label>
   <label style="color:#eee;min-width:0"><input type="checkbox" id="sNeg"${st.neg?' checked':''}> マイナス得点を許可</label>
   <label style="color:#eee;min-width:0"><input type="checkbox" id="sNegRed"${st.negRed?' checked':''}> マイナスの数値は赤文字</label>
-  <label style="color:#eee;min-width:0"><input type="checkbox" id="sInv"${st.invert?' checked':''}> 色反転（白背景＋色文字）</label></div>
+  <label style="color:#eee;min-width:0"><input type="checkbox" id="sInv"${st.invert?' checked':''}> 色反転（白背景＋色文字）</label>
+  <label style="color:#eee;min-width:0"><input type="checkbox" id="sBig"${st.bigDelta?' checked':''}> 増減を画面中央に大きく表示</label></div>
  <div style="margin-top:14px;color:#aaa;font-size:14px">プレイヤー（色・名前・合計モードの得点）</div>
  ${st.players.map((p,i)=>`
   <div class="prow"><input type="color" data-c="${i}" value="${p.color}"><input type="text" data-n="${i}" value="${esc(p.name)}"><input type="number" inputmode="numeric" data-s="${i}" value="${p.score}"></div>
@@ -568,6 +611,8 @@ function drawSettings(){
  box.querySelector('#sName').oninput=e=>{st.nameScale=+e.target.value;box.querySelector('#sNameV').textContent=st.nameScale+'%';save();layout();};
  box.querySelector('#sScale').oninput=e=>{st.scale=+e.target.value;box.querySelector('#sScaleV').textContent=st.scale+'%';save();layout();};
  box.querySelector('#sLines').onchange=e=>{st.lines=e.target.checked;save();};
+ box.querySelector('#sBig').onchange=e=>{st.bigDelta=e.target.checked;save();};
+ box.querySelector('#sNameFont').onchange=e=>{st.nameFont=e.target.value.startsWith('自動')?'':e.target.value;save();};
  box.querySelector('#sInv').onchange=e=>{st.invert=e.target.checked;save();build();};
  box.querySelector('#sNegRed').onchange=e=>{st.negRed=e.target.checked;save();board.classList.toggle('negred',st.negRed);};
  box.querySelector('#sSubStyle').onchange=e=>{st.subStyle=e.target.value;save();build();drawSettings();};
