@@ -7,6 +7,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="スコア">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>スコアボード</title>
 <style>
 /* DSEG fonts (c) keshikan, SIL Open Font License 1.1 */
@@ -166,13 +170,17 @@ const FONTS=[
  ['Marker Felt','"Marker Felt",fantasy'],
  ['Noteworthy','Noteworthy,cursive'],
  ['Copperplate','Copperplate,serif'],
+ ['Roboto（Android）','Roboto,sans-serif'],
+ ['ゴシック（端末の標準）','sans-serif'],
+ ['明朝（端末の標準）','serif'],
+ ['等幅（端末の標準）','monospace'],
  ['カスタム（名前を入力）','custom']
 ];
 const defPlayer=i=>({name:'プレイヤー'+(i+1),color:PALETTE[i%PALETTE.length],score:0,rounds:[]});
 let st={digits:3,font:0,customFont:'',bold:true,lines:true,neg:true,scale:100,rows:null,cols:null,
   mode:'total',rounds:3,rdigits:2,subPct:30,totW:30,invert:false,bigDelta:false,nameFont:'',nameScale:100,negRed:false,subStyle:'num',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.players)){if(s.v!==2&&s.v!==3&&typeof s.font==='number')s.font+=2;if(s.v!==3&&typeof s.font==='number'&&s.font>=2)s.font+=8;st=Object.assign(st,s);}}catch(e){}
-st.v=3;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.players)){if(s.v!==2&&s.v!==3&&typeof s.font==='number')s.font+=2;if(s.v!==3&&s.v!==4&&typeof s.font==='number'&&s.font>=2)s.font+=8;if(s.v!==4&&s.font===29)s.font=33;st=Object.assign(st,s);}}catch(e){}
+st.v=4;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const undo=[];
 const board=document.getElementById('board');
@@ -200,7 +208,16 @@ const isDigital=()=>!!fOpt().plain;
 const minusChar=()=>fOpt().minus||'−';
 const plainFont='"Hiragino Sans",-apple-system,sans-serif';
 /* 名前のフォント：自動＝数字フォントに合わせる（数字専用フォントのときは標準フォント） */
-const NAME_FONTS=()=>[['自動（数字のフォントに合わせる）','']].concat(FONTS.filter(f=>!f[2]&&f[1]!=='custom'));
+/* この端末に入っているフォントか判定（iPad専用のフォントなどはAndroidでは一覧から隠す） */
+const _fontAvail={};
+function fontAvailable(stack){
+ if(!stack||stack==='custom'||/DSEG|SB-/.test(stack))return true;
+ const first=stack.split(',')[0].trim();if(/^(serif|sans-serif|monospace|cursive|fantasy|system-ui|-apple-system)$/.test(first))return true;  /* 総称フォントは常にあり */
+ if(first in _fontAvail)return _fontAvail[first];
+ let ok=true;try{const c=document.createElement('canvas').getContext('2d'),t='0123456789プレイヤー得点abcXYZ';
+  ok=['monospace','serif','sans-serif'].some(g=>{c.font='72px '+g;const w0=c.measureText(t).width;c.font='72px '+first+','+g;return c.measureText(t).width!==w0;});}catch(e){}
+ return _fontAvail[first]=ok;}
+const NAME_FONTS=()=>[['自動（数字のフォントに合わせる）','']].concat(FONTS.filter(f=>!f[2]&&f[1]!=='custom'&&(fontAvailable(f[1])||st.nameFont===f[0])));
 function nameFontStack(){const f=NAME_FONTS().find(x=>x[0]===st.nameFont);if(f&&f[1])return f[1];return isDigital()?plainFont:fontStack();}
 function roundsOf(p){if(!Array.isArray(p.rounds))p.rounds=[];while(p.rounds.length<st.rounds)p.rounds.push(0);if(p.rounds.length>st.rounds)p.rounds.length=st.rounds;return p.rounds;}
 const totalOf=p=>roundsOf(p).reduce((a,b)=>a+b,0);
@@ -356,9 +373,13 @@ function bigShow(i,d,label,key){
  bigV.textContent=(bigAcc>0?'+':bigAcc<0?minusChar():'±')+Math.abs(bigAcc);
  bigV.style.fontFamily=fontStack();bigV.style.fontWeight=st.bold?'700':'400';
  bigV.classList.toggle('isneg',!!st.negRed&&bigAcc<0);
- const H=innerHeight,W=innerWidth;let vf=H*0.2,nf=H*0.075;
+ const H=innerHeight,W=innerWidth;let vf=Math.min(H*0.2,W*0.3),nf=Math.min(H*0.075,W*0.1);
  bigV.style.fontSize=vf+'px';bigN.style.fontSize=nf+'px';bigBand.style.fontSize=nf+'px';
- const need=bigBand.scrollWidth;if(need>W*0.96){const k=W*0.96/need;bigV.style.fontSize=vf*k+'px';bigN.style.fontSize=nf*k+'px';bigBand.style.fontSize=nf*k+'px';}
+ /* 縦長画面（スマホ縦）では名前と数字を上下2段に。横幅に収まらなければ縮める */
+ const col=W<H;bigBand.style.flexDirection=col?'column':'row';bigBand.style.gap=col?'0':'.4em';
+ const nw=bigN.getBoundingClientRect().width,vw=bigV.getBoundingClientRect().width,gp=col?0:nf*0.4;
+ const need=(col?Math.max(nw,vw):nw+vw+gp)+nf*0.8;
+ if(need>W*0.96){const k=W*0.96/need;bigV.style.fontSize=vf*k+'px';bigN.style.fontSize=nf*k+'px';bigBand.style.fontSize=nf*k+'px';}
  bigd.classList.add('show');clearTimeout(bigTimer);bigTimer=setTimeout(()=>{bigd.classList.remove('show');bigKey=null;},1600);
 }
 function showDelta(i,d){
@@ -523,7 +544,7 @@ function resetScores(){
 const resetBtn=document.getElementById('resetBtn');let rArm=null;
 function disarm(){clearTimeout(rArm);rArm=null;resetBtn.classList.remove('armed');resetBtn.textContent='0';}
 resetBtn.addEventListener('click',()=>{
- if(!rArm){resetBtn.classList.add('armed');resetBtn.textContent='もう一度でリセット';rArm=setTimeout(disarm,3000);return;}
+ if(!rArm){resetBtn.classList.add('armed');resetBtn.textContent=innerWidth<560?'もう一度':'もう一度でリセット';rArm=setTimeout(disarm,3000);return;}
  disarm();resetScores();});
 document.getElementById('undoBtn').addEventListener('click',()=>{
  const u=undo.pop();if(!u)return;
@@ -568,7 +589,7 @@ function drawSettings(){
   <span class="emo" style="flex-basis:100%"><span style="color:#888;font-size:13px">候補：</span>${['⭐','❤️','❌','⭕️','💀','🪙','🍎','🔥','💎','🍺','⚠️','🏆'].map(x=>`<i data-em="${x}">${x}</i>`).join('')}</span>
   <span class="rng" style="flex-basis:100%">5個で[5]、10個で[10]の大きいアイコンにまとめて表示（例：16個 → [10]+[5]+1）</span>`:''}</div>
  <div class="sec">表示</div>
- <div class="row"><label>フォント</label><select id="sFont">${FONTS.map((f,k)=>`<option value="${k}"${k==st.font?' selected':''}>${f[0]}</option>`).join('')}</select>
+ <div class="row"><label>フォント</label><select id="sFont">${FONTS.map((f,k)=>(fontAvailable(f[1])||k==st.font)?`<option value="${k}"${k==st.font?' selected':''}>${f[0]}</option>`:'').join('')}</select>
   <select id="sBold"><option value="1"${st.bold?' selected':''}>太字</option><option value="0"${!st.bold?' selected':''}>標準</option></select>
   ${FONTS[st.font]&&FONTS[st.font][1]==='custom'?`<input type="text" id="sCustom" placeholder="例: Optima" value="${esc(st.customFont)}">`:''}
   <div class="preview" id="sPrev">0123456789 プレイヤー</div></div>
@@ -637,6 +658,8 @@ document.addEventListener('touchend',e=>{const t=e.target;
  const now=Date.now();if(now-lastTouch<350){e.preventDefault();if(t.click&&t.tagName==='BUTTON')t.click();}lastTouch=now;},{passive:false});
 board.addEventListener('touchstart',e=>{e.preventDefault();},{passive:false});
 ['gesturestart','gesturechange','dblclick'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+/* オフライン起動用（Netlifyなど https で公開している時だけ） */
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
 build();
 })();
 </script>
