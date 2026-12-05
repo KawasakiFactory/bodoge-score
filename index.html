@@ -33,6 +33,7 @@ html,body{height:100%;background:#0d0d0f;overflow:hidden;-webkit-user-select:non
 /* 上部の操作バー（得点表示とは重ならない独立領域） */
 #bar{position:fixed;left:0;right:0;top:0;height:calc(52px + env(safe-area-inset-top));background:#000;z-index:19}
 body.inv{background:#d4d4d8}
+body.blk{background:#000}
 body.inv #bar{background:#fff}
 #board{position:fixed;left:0;right:0;bottom:0;top:calc(52px + env(safe-area-inset-top));display:grid;gap:6px;
   padding:0 max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
@@ -178,8 +179,8 @@ const FONTS=[
 ];
 const defPlayer=i=>({name:'プレイヤー'+(i+1),color:PALETTE[i%PALETTE.length],score:0,rounds:[]});
 let st={digits:3,font:0,customFont:'',bold:true,lines:true,neg:true,scale:100,rows:null,cols:null,
-  mode:'total',rounds:3,rdigits:2,subPct:30,totW:30,invert:false,bigDelta:false,nameFont:'',nameScale:100,negRed:false,subStyle:'num',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.players)){if(s.v!==2&&s.v!==3&&typeof s.font==='number')s.font+=2;if(s.v!==3&&s.v!==4&&typeof s.font==='number'&&s.font>=2)s.font+=8;if(s.v!==4&&s.font===29)s.font=33;st=Object.assign(st,s);}}catch(e){}
+  mode:'total',rounds:3,rdigits:2,subPct:30,totW:30,theme:'color',bigSub:false,bigDelta:false,nameFont:'',nameScale:100,negRed:false,subStyle:'num',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.invert&&!s.theme)s.theme='white';if(s&&Array.isArray(s.players)){if(s.v!==2&&s.v!==3&&typeof s.font==='number')s.font+=2;if(s.v!==3&&s.v!==4&&typeof s.font==='number'&&s.font>=2)s.font+=8;if(s.v!==4&&s.font===29)s.font=33;st=Object.assign(st,s);}}catch(e){}
 st.v=4;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const undo=[];
@@ -192,6 +193,14 @@ function rgb(hex){const h=hex.replace('#','');return [0,2,4].map(k=>parseInt(h.s
 function isLight(hex){const [r,g,b]=rgb(hex).map(x=>x/255);const L=x=>x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4);return .2126*L(r)+.7152*L(g)+.0722*L(b)>0.7;}
 /* 色反転時の名前の色（白に近い色は読めないので濃い灰色） */
 function invName(hex){return isLight(hex)?'#333':hex;}
+/* 背景テーマ：color＝プレイヤーカラー背景＋白文字（通常）、white＝白背景＋色文字、black＝黒背景＋色文字 */
+const theme=()=>st.theme==='white'||st.theme==='black'?st.theme:'color';
+function onBlack(hex){const [r,g,b]=rgb(hex).map(x=>x/255);const L=x=>x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4);
+ return .2126*L(r)+.7152*L(g)+.0722*L(b)<0.03?'#aaa':hex;}  /* 黒に近い色は黒背景で見えないので灰色に */
+function themeOf(p){const t=theme(),c=p.color;
+ if(t==='white')return{bg:'#fff',name:invName(c),num:c,stripBg:'#fff',stripLine:isLight(c)?'#bbb':c};
+ if(t==='black')return{bg:'#111113',name:onBlack(c),num:onBlack(c),stripBg:'#000',stripLine:onBlack(c),edge:onBlack(c)};
+ return{bg:c,name:textColor(c),num:'#fff',stripBg:'#fff',stripLine:null};}
 function textColor(hex){const [r,g,b]=rgb(hex).map(x=>x/255);
  const L=x=>x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4);const y=.2126*L(r)+.7152*L(g)+.0722*L(b);return y>.4?'#111':'#fff';}
 /* ラウンド欄の色：プレイヤーカラー30%＋白70%（全色共通のルール） */
@@ -271,7 +280,8 @@ function build(){
  board.classList.toggle('lines',!!st.lines);
  board.classList.toggle('negred',!!st.negRed);
  document.querySelectorAll('#modeSw button').forEach(b=>b.classList.toggle('on',b.dataset.m===st.mode));
- document.body.classList.toggle('inv',!!st.invert);
+ document.body.classList.toggle('inv',theme()==='white');
+ document.body.classList.toggle('blk',theme()==='black');
  measure();
  if(st.mode==='round')buildRound();else buildTotal();
  try{document.fonts.load((st.bold?'700 ':'400 ')+'100px '+fontStack(),'0123456789-').then(()=>{measure();layout();});}catch(e){}
@@ -282,22 +292,23 @@ function buildTotal(){
  board.style.gap='6px';
  st.players.forEach((p,i)=>{
   const pn=document.createElement('div');pn.className='panel';
-  const inv=!!st.invert;  /* 色反転：白背景＋プレイヤーカラーの文字 */
-  pn.style.background=inv?'#fff':p.color;pn.style.color=inv?invName(p.color):textColor(p.color);
+  const th=themeOf(p);
+  pn.style.background=th.bg;pn.style.color=th.name;
+  if(th.edge)pn.style.boxShadow='inset 0 0 0 2px '+th.edge;
   const nm=document.createElement('div');nm.className='name';
   const t=document.createElement('span');t.className='t';t.textContent=p.name;
   t.addEventListener('pointerdown',e=>e.stopPropagation());t.addEventListener('pointerup',e=>{e.preventDefault();e.stopPropagation();openRename('p',i);});
   const dl=document.createElement('span');dl.className='delta';
   nm.append(t,dl);nm.style.fontFamily=nameFontStack();
   const {dg,cells}=makeDigits(st.digits,d=>tap(i,d));
-  dg.style.color=inv?p.color:'#fff';  /* 得点の数字：通常は白、色反転時はプレイヤーカラー */
+  dg.style.color=th.num;  /* 得点の数字：通常は白、白背景・黒背景ではプレイヤーカラー */
   dg.classList.add('shadownum');  /* 全色で影 */
-  if(isLight(p.color))dg.classList.add('lightbg');
+  if(isLight(p.color)&&theme()!=='black')dg.classList.add('lightbg');
   pn.append(nm,dg);
   let sb=null,sv=null;
   if(st.mode==='sub'){
-   sb=document.createElement('div');sb.className='sub';sb.style.color=p.color;
-   if(inv)sb.style.boxShadow='inset 0 0 0 3px '+(isLight(p.color)?'#bbb':p.color);
+   sb=document.createElement('div');sb.className='sub';sb.style.color=theme()==='black'?th.num:p.color;sb.style.background=th.stripBg;
+   if(th.stripLine)sb.style.boxShadow='inset 0 0 0 3px '+th.stripLine;
    sb.innerHTML='<span class="sv"></span><div class="se"></div>';
    sv=sb.querySelector('.sv');
    [['sl',-1],['sr',1]].forEach(([c,d])=>{const h=document.createElement('div');h.className='sh '+c;
@@ -349,7 +360,7 @@ function renderEmoji(e,v){
 function subTap(i,d){
  const p=st.players[i];const v=p.sub||0;const nv=Math.max(st.neg?-999:0,Math.min(9999,v+d));
  if(nv===v)return;undo.push({i,r:-2,v});if(undo.length>300)undo.shift();p.sub=nv;save();render(i);
- bigShow(i,nv-v,st.subStyle==='emoji'?firstGrapheme(st.subEmoji):'サブ','u'+i);}
+ if(st.bigSub)bigShow(i,nv-v,st.subStyle==='emoji'?firstGrapheme(st.subEmoji):'サブ','u'+i);}
 function tap(i,d){
  const p=st.players[i];const nv=clampV(p.score+d);
  if(nv===p.score)return;
@@ -363,13 +374,13 @@ function lum(hex){const [r,g,b]=rgb(hex).map(x=>x/255);const L=x=>x<=.03928?x/12
 function bigShow(i,d,label,key){
  if(!st.bigDelta||!d)return;const p=st.players[i];if(!p)return;
  if(bigKey===key&&bigd.classList.contains('show'))bigAcc+=d;else{bigKey=key;bigAcc=d;}
- const inv=!!st.invert,[cr,cg,cb]=rgb(p.color);
+ const t=theme(),th=themeOf(p),[cr,cg,cb]=rgb(p.color);
  /* 帯：通常はプレイヤーカラーの半透明＋白文字、色反転時は白の半透明＋プレイヤーカラー文字 */
  /* 上端・下端は外側に向かって透明になるグラデーション */
- const bc=inv?[255,255,255,.88]:[cr,cg,cb,.82],c0=`rgba(${bc[0]},${bc[1]},${bc[2]},0)`,c1=`rgba(${bc[0]},${bc[1]},${bc[2]},${bc[3]})`;
+ const bc=t==='white'?[255,255,255,.88]:t==='black'?[0,0,0,.86]:[cr,cg,cb,.82],c0=`rgba(${bc[0]},${bc[1]},${bc[2]},0)`,c1=`rgba(${bc[0]},${bc[1]},${bc[2]},${bc[3]})`;
  bigBand.style.background=`linear-gradient(to bottom,${c0} 0%,${c1} 24%,${c1} 76%,${c0} 100%)`;
- bigN.textContent=p.name+(label?'  '+label:'');bigN.style.color=inv?invName(p.color):textColor(p.color);bigN.style.fontFamily=nameFontStack();
- bigV.style.color=inv?p.color:'#fff';
+ bigN.textContent=p.name+(label?'  '+label:'');bigN.style.color=th.name;bigN.style.fontFamily=nameFontStack();
+ bigV.style.color=th.num;
  bigV.textContent=(bigAcc>0?'+':bigAcc<0?minusChar():'±')+Math.abs(bigAcc);
  bigV.style.fontFamily=fontStack();bigV.style.fontWeight=st.bold?'700':'400';
  bigV.classList.toggle('isneg',!!st.negRed&&bigAcc<0);
@@ -400,11 +411,11 @@ function buildRound(){
  st.players.forEach((p,i)=>{
   const rs=roundsOf(p);const tc=tint(p.color);const row={cells:[],tot:null,val:null};
   const tot=document.createElement('div');tot.className='rtot';
-  const inv=!!st.invert;
-  tot.style.background=inv?'#fff':p.color;tot.style.color=inv?invName(p.color):textColor(p.color);
+  const th=themeOf(p);
+  tot.style.background=th.bg;tot.style.color=th.name;if(th.edge)tot.style.boxShadow='inset 0 0 0 2px '+th.edge;
   const nm=document.createElement('span');nm.className='rname';nm.textContent=p.name;
   nm.addEventListener('pointerup',e=>{e.preventDefault();openRename('p',i);});nm.style.fontFamily=nameFontStack();
-  const val=document.createElement('span');val.className='rval';val.style.color=inv?p.color:'#fff';  /* 合計の数字：通常は白、色反転時はプレイヤーカラー */
+  const val=document.createElement('span');val.className='rval';val.style.color=th.num;
   val.classList.add('shadownum');
   tot.append(nm,val);board.append(tot);row.tot=tot;row.nm=nm;row.val=val;
   rs.forEach((_,r)=>{
@@ -600,8 +611,10 @@ function drawSettings(){
   <label style="color:#eee;min-width:0"><input type="checkbox" id="sLines"${st.lines?' checked':''}> 区切り線</label>
   <label style="color:#eee;min-width:0"><input type="checkbox" id="sNeg"${st.neg?' checked':''}> マイナス得点を許可</label>
   <label style="color:#eee;min-width:0"><input type="checkbox" id="sNegRed"${st.negRed?' checked':''}> マイナスの数値は赤文字</label>
-  <label style="color:#eee;min-width:0"><input type="checkbox" id="sInv"${st.invert?' checked':''}> 色反転（白背景＋色文字）</label>
-  <label style="color:#eee;min-width:0"><input type="checkbox" id="sBig"${st.bigDelta?' checked':''}> 増減を画面中央に大きく表示</label></div>
+
+  <label style="color:#eee;min-width:0"><input type="checkbox" id="sBig"${st.bigDelta?' checked':''}> 増減を画面中央に大きく表示</label>
+  <label style="color:#eee;min-width:0"><input type="checkbox" id="sBigSub"${st.bigSub?' checked':''}> サブ得点も中央表示する</label></div>
+ <div class="row"><label>背景</label><select id="sTheme"><option value="color"${theme()==='color'?' selected':''}>プレイヤーカラー（白文字）</option><option value="white"${theme()==='white'?' selected':''}>白背景（色文字）</option><option value="black"${theme()==='black'?' selected':''}>黒背景（色文字）</option></select></div>
  <div style="margin-top:14px;color:#aaa;font-size:14px">プレイヤー（色・名前・合計モードの得点）</div>
  ${st.players.map((p,i)=>`
   <div class="prow"><input type="color" data-c="${i}" value="${p.color}"><input type="text" data-n="${i}" value="${esc(p.name)}"><input type="number" inputmode="numeric" data-s="${i}" value="${p.score}"></div>
@@ -635,7 +648,8 @@ function drawSettings(){
  box.querySelector('#sLines').onchange=e=>{st.lines=e.target.checked;save();};
  box.querySelector('#sBig').onchange=e=>{st.bigDelta=e.target.checked;save();};
  box.querySelector('#sNameFont').onchange=e=>{st.nameFont=e.target.value.startsWith('自動')?'':e.target.value;save();};
- box.querySelector('#sInv').onchange=e=>{st.invert=e.target.checked;save();build();};
+ box.querySelector('#sTheme').onchange=e=>{st.theme=e.target.value;delete st.invert;save();build();};
+ box.querySelector('#sBigSub').onchange=e=>{st.bigSub=e.target.checked;save();};
  box.querySelector('#sNegRed').onchange=e=>{st.negRed=e.target.checked;save();board.classList.toggle('negred',st.negRed);};
  box.querySelector('#sSubStyle').onchange=e=>{st.subStyle=e.target.value;save();build();drawSettings();};
  const emI=box.querySelector('#sEmoji');if(emI)emI.oninput=e=>{st.subEmoji=firstGrapheme(e.target.value);save();build();};
