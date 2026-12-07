@@ -190,7 +190,7 @@ const FONTS=[
 ];
 const defPlayer=i=>({name:'プレイヤー'+(i+1),color:PALETTE[i%PALETTE.length],score:0,rounds:[]});
 let st={digits:3,font:0,customFont:'',bold:true,lines:true,neg:true,scale:100,rows:null,cols:null,
-  mode:'total',rounds:3,rdigits:2,subPct:30,totW:30,theme:'color',bigSub:false,tType:'turn',tH:0,tM:0,tS:30,tRotate:true,tSound:true,tWarn:3,tCenti:false,tBar:false,tFischer:false,tInc:5,turnIdx:0,bigDelta:false,nameFont:'',nameScale:100,negRed:false,subStyle:'num',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
+  mode:'total',rounds:3,rdigits:2,subPct:30,totW:30,theme:'color',bigSub:false,tType:'turn',tH:0,tM:0,tS:30,tRotate:true,tSound:true,tWarn:3,tCenti:false,tBar:false,tFischer:false,tInc:5,tCsPct:50,turnIdx:0,bigDelta:false,nameFont:'',nameScale:100,negRed:false,subStyle:'num',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.invert&&!s.theme)s.theme='white';if(s&&Array.isArray(s.players)){if(s.v!==2&&s.v!==3&&typeof s.font==='number')s.font+=2;if(s.v!==3&&s.v!==4&&typeof s.font==='number'&&s.font>=2)s.font+=8;if(s.v!==4&&s.font===29)s.font=33;st=Object.assign(st,s);}}catch(e){}
 st.v=4;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
@@ -595,13 +595,19 @@ function beep(freq,dur,delay=0){if(!st.tSound||!actx)return;try{const t=actx.cur
 function hexA(hex,a){const [r,g,b]=rgb(hex);return `rgba(${r},${g},${b},${a})`;}
 function tPlayer(){const n=st.players.length;if(tm.idx>=n||tm.idx<0)tm.idx=0;
  return (st.tType==='turn'&&st.tRotate)?st.players[tm.idx]:{name:st.tType==='turn'?'手番タイマー':'キッチンタイマー',color:theme()==='black'?'#d4d4da':theme()==='white'?'#444448':'#4a4a52'};}  /* プレイヤー切替なしの時の色（背景に合わせて見やすい灰色） */
-function fmtTime(ms){
- /* 百分の一秒表示のときは切り捨て（0.00で時間切れ）、通常は切り上げ（0になった瞬間に時間切れ） */
+/* 時間表示：設定していない上の単位は最初から出さない（30秒設定なら「30」、5分なら「5:00」、1時間以上なら「1:00:00」）。
+   百分の一秒は切り捨て表示で、別の大きさにできるよう本体と分けて返す */
+function fmtParts(ms){
  const cen=!!st.tCenti,tot=cen?Math.floor(ms/1000):Math.ceil(ms/1000),h=Math.floor(tot/3600),m=Math.floor(tot%3600/60),sec=tot%60,full=tFull()/1000;
  const p2=x=>String(x).padStart(2,'0'),cs=cen?'.'+p2(Math.floor(ms%1000/10)):'';
- if(full>=3600)return h+':'+p2(m)+':'+p2(sec)+cs;
- if(full>=600)return p2(Math.floor(tot/60))+':'+p2(sec)+cs;
- return Math.floor(tot/60)+':'+p2(sec)+cs;}
+ if(full>=3600)return [h+':'+p2(m)+':'+p2(sec),cs];
+ if(full>=60)return [Math.floor(tot/60)+':'+p2(sec),cs];
+ return [String(tot),cs];}
+const fmtTime=ms=>fmtParts(ms).join('');
+function setTv(el,ms,sample){
+ let [a,b]=fmtParts(ms);if(sample){a=a.replace(/\d/g,'8');b=b.replace(/\d/g,'8');}
+ if(!b){el.textContent=a;return;}
+ el.textContent=a;const sm=document.createElement('span');sm.className='tcs';sm.style.fontSize=(st.tCsPct||50)+'%';sm.textContent=b;el.append(sm);}
 function buildTimer(){
  if(st.tType==='clock')return ckBuild();
  board.style.gap='6px';board.style.gridTemplateColumns='1fr';board.style.gridTemplateRows='1fr';
@@ -626,7 +632,7 @@ function layoutTimer(){
  if(st.tType==='clock')return ckLayout();
  const e=tm.el;if(!e)return;const r=e.pn.getBoundingClientRect();if(!r.width)return;
  const nh=nameH(r.height);e.nm.style.height=nh+'px';e.nm.style.fontSize=(nh*0.58)+'px';
- e.dg.style.fontSize='100px';e.tv.textContent=fmtTime(tFull()).replace(/\d/g,'8');
+ e.dg.style.fontSize='100px';setTv(e.tv,tFull(),true);
  const w=e.tv.getBoundingClientRect().width||1;const s=sc();
  e.dg.style.fontSize=Math.max(10,Math.min((r.height-nh)*0.8,r.width*0.94*100/w)*s)+'px';
  tRender();
@@ -634,7 +640,7 @@ function layoutTimer(){
 function tRender(){
  if(st.tType==='clock')return ckRender();
  const e=tm.el;if(!e||st.mode!=='timer')return;
- const left=tLeft();e.tv.textContent=fmtTime(left);
+ const left=tLeft();setTv(e.tv,left);
  if(st.tBar)e.bar.style.height=(Math.max(0,Math.min(1,left/tFull()))*100)+'%';
  e.stt.textContent=tm.up?'時間切れ':tm.running?'':(tm.left==null?'▶ タップでスタート':'一時停止中');
  e.pn.classList.toggle('timeup',tm.up);
@@ -714,16 +720,15 @@ function ckBuild(){
 function ckLayout(){
  if(!ck.els.length)return;
  const g=calcGrid();board.style.gridTemplateColumns=`repeat(${g.c},1fr)`;board.style.gridTemplateRows=`repeat(${g.r},1fr)`;
- const sample=fmtTime(tFull()).replace(/\d/g,'8');
  ck.els.forEach(e=>{const r=e.pn.getBoundingClientRect();if(!r.width)return;
   const nh=nameH(r.height);e.nm.style.height=nh+'px';e.nm.style.fontSize=(nh*0.58)+'px';
-  e.dg.style.fontSize='100px';e.tv.textContent=sample;const w=e.tv.getBoundingClientRect().width||1;
+  e.dg.style.fontSize='100px';setTv(e.tv,Math.max(tFull(),ck.t.reduce((a,b)=>Math.max(a,b),0)),true);const w=e.tv.getBoundingClientRect().width||1;
   e.dg.style.fontSize=Math.max(10,Math.min((r.height-nh)*0.8,r.width*0.92*100/w)*sc())+'px';});
  ckRender();
 }
 function ckRender(){
  if(st.mode!=='timer'||st.tType!=='clock')return;
- ck.els.forEach((e,i)=>{const left=ckLeft(i);e.tv.textContent=fmtTime(left);
+ ck.els.forEach((e,i)=>{const left=ckLeft(i);setTv(e.tv,left);
   if(st.tBar)e.bar.style.height=(Math.max(0,Math.min(1,left/tFull()))*100)+'%';
   e.stt.textContent=ck.flag[i]?'時間切れ':(i===ck.idx&&!ck.running)?(ck.started?'一時停止中':'▶ タップでスタート'):'';
   e.pn.classList.toggle('timeup',!!ck.flag[i]&&i===ck.idx);});
@@ -777,6 +782,7 @@ function drawSettings(){
   <label style="color:#eee;min-width:0"><input type="checkbox" id="sTBar"${st.tBar?' checked':''}> 残り時間のバーを表示</label></div>
  <div class="row"><label>持ち時間</label><label style="color:#eee;min-width:0"><input type="checkbox" id="sTFis"${st.tFischer?' checked':''}> フィッシャールール（手番を終えるたびに加算）</label>
   <input type="number" inputmode="numeric" id="sTInc" min="0" max="600" value="${st.tInc??5}" style="width:70px">秒</div>
+ <div class="row"><label>1秒未満の大きさ</label><input type="range" id="sTCs" min="20" max="100" step="5" value="${st.tCsPct||50}" style="flex:1;min-width:160px"><b id="sTCsV" style="min-width:48px;text-align:right">${st.tCsPct||50}%</b></div>
  <div class="row"><label>カウントダウン音</label>残り<input type="number" inputmode="numeric" id="sTWarn" min="0" max="60" value="${st.tWarn??3}" style="width:70px">秒から1秒ごと<span class="rng">（0で鳴らさない）</span></div>
  <div class="sec">表示</div>
  <div class="row"><label>フォント</label><select id="sFont">${FONTS.map((f,k)=>(fontAvailable(f[1])||k==st.font)?`<option value="${k}"${k==st.font?' selected':''}>${f[0]}</option>`:'').join('')}</select>
@@ -834,6 +840,7 @@ function drawSettings(){
  box.querySelector('#sTSnd').onchange=e=>{st.tSound=e.target.checked;save();};
  box.querySelector('#sTFis').onchange=e=>{st.tFischer=e.target.checked;save();};
  box.querySelector('#sTInc').onchange=e=>{const v=Math.max(0,Math.min(600,parseInt(e.target.value,10)||0));e.target.value=v;st.tInc=v;save();};
+ box.querySelector('#sTCs').oninput=e=>{st.tCsPct=+e.target.value;box.querySelector('#sTCsV').textContent=st.tCsPct+'%';save();if(st.mode==='timer')layout();};
  box.querySelector('#sTCen').onchange=e=>{st.tCenti=e.target.checked;save();tReset();};
  box.querySelector('#sTBar').onchange=e=>{st.tBar=e.target.checked;save();tReset();};
  box.querySelector('#sTWarn').onchange=e=>{const v=Math.max(0,Math.min(60,parseInt(e.target.value,10)||0));e.target.value=v;st.tWarn=v;save();};
