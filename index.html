@@ -111,7 +111,9 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 .tpanel .tst{opacity:.85;font-weight:700;margin-left:auto;padding-right:.4em;font-size:.75em;flex-shrink:0}
 .tpanel.timeup{animation:tblink 1s steps(1) infinite}
 @keyframes tblink{50%{filter:brightness(1.6) saturate(.6)}}
-@media (max-width:440px){#ctrl .mode button{padding:0 7px;font-size:12px}#ctrl{gap:4px}#ctrl button{width:36px}}
+@media (max-width:760px){#ctrl .mode button{padding:0 7px;font-size:12px}#ctrl{gap:4px}#ctrl button{width:36px}}
+#ctrl .ls{display:none}
+@media (max-width:560px){#ctrl .lf{display:none}#ctrl .ls{display:inline}#ctrl{left:6px;right:6px;justify-content:flex-end}#ctrl .mode{flex:1 1 auto;min-width:0}#ctrl .mode button{flex:1 1 auto;padding:0 3px;font-size:11px;letter-spacing:-.03em;white-space:nowrap}#ctrl>button{flex:0 0 34px;width:34px}}
 .box .sec{margin-top:16px;color:#7fb2ff;font-size:13px;font-weight:700}
 .box .rng{color:#888;font-size:13px}
 /* settings */
@@ -145,7 +147,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <div id="board"></div>
 <div id="bar"></div>
 <div id="bigd"><div class="band"><span class="bn"></span><span class="bv"></span></div></div>
-<div id="ctrl"><div class="mode" id="modeSw"><button data-m="total">合計</button><button data-m="round">ラウンド</button><button data-m="sub">サブ</button><button data-m="timer">タイマー</button></div><button id="playBtn" aria-label="スタート／一時停止" style="display:none">▶</button><button id="resetBtn" aria-label="点数リセット">0</button><button id="undoBtn" aria-label="元に戻す">↶</button><button id="setBtn" aria-label="設定">⚙</button></div>
+<div id="ctrl"><div class="mode" id="modeSw"><button data-m="total">合計</button><button data-m="round"><span class="lf">ラウンド</span><span class="ls">R</span></button><button data-m="sub">サブ</button><button data-m="kitchen">キッチン<span class="lf">⏱</span></button><button data-m="turn">手番<span class="lf">⏱</span></button><button data-m="clock"><span class="lf">持ち時間⏱</span><span class="ls">持時間</span></button></div><button id="playBtn" aria-label="スタート／一時停止" style="display:none">▶</button><button id="resetBtn" aria-label="点数リセット">0</button><button id="undoBtn" aria-label="元に戻す">↶</button><button id="setBtn" aria-label="設定">⚙</button></div>
 <div id="sheet"><div class="box" id="box"></div></div>
 <div id="rnm"><div class="box" style="width:min(420px,100%)"><h2 id="rnmT">見出し</h2>
  <input type="text" id="rnmIn" maxlength="20" style="width:100%;font-size:20px">
@@ -191,7 +193,7 @@ const FONTS=[
  ['カスタム（名前を入力）','custom']
 ];
 const defPlayer=i=>({name:'プレイヤー'+(i+1),color:PALETTE[i%PALETTE.length],score:0,rounds:[]});
-let st={digits:3,font:0,customFont:'',bold:true,lines:true,neg:true,scale:100,rows:null,cols:null,
+let st={digits:3,font:2,customFont:'',bold:true,lines:true,neg:true,scale:100,rows:null,cols:null,
   mode:'total',rounds:3,rdigits:2,subPct:30,totW:30,theme:'color',bigSub:false,tType:'turn',tH:0,tM:0,tS:30,tRotate:true,tSound:true,tWarn:3,tCenti:false,tBar:false,tFischer:false,tInc:5,tCsPct:50,turnIdx:0,bigDelta:false,nameFont:'',nameScale:100,negRed:false,subStyle:'num',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.invert&&!s.theme)s.theme='white';if(s&&Array.isArray(s.players)){if(s.v!==2&&s.v!==3&&typeof s.font==='number')s.font+=2;if(s.v!==3&&s.v!==4&&typeof s.font==='number'&&s.font>=2)s.font+=8;if(s.v!==4&&s.font===29)s.font=33;st=Object.assign(st,s);}}catch(e){}
 st.v=4;
@@ -295,7 +297,8 @@ function build(){
  board.style.fontWeight=st.bold?'700':'400';
  board.classList.toggle('lines',!!st.lines);
  board.classList.toggle('negred',!!st.negRed);
- document.querySelectorAll('#modeSw button').forEach(b=>b.classList.toggle('on',b.dataset.m===st.mode));
+ const mk=st.mode==='timer'?(st.tType||'turn'):st.mode;
+ document.querySelectorAll('#modeSw button').forEach(b=>b.classList.toggle('on',b.dataset.m===mk));
  document.body.classList.toggle('inv',theme()==='white');
  document.body.classList.toggle('blk',theme()==='black');
  measure();
@@ -741,7 +744,12 @@ function ckRender(){
   e.pn.classList.toggle('timeup',!!ck.flag[i]&&i===ck.idx);});
  document.getElementById('playBtn').textContent=ck.running?'⏸':'▶';
 }
-document.querySelectorAll('#modeSw button').forEach(b=>b.addEventListener('click',()=>{if(st.mode!==b.dataset.m){st.mode=b.dataset.m;save();build();}}));
+/* 上部バーのモード切替。キッチン・手番・持ち時間はタイマーモードの種類として切り替える */
+document.querySelectorAll('#modeSw button').forEach(b=>b.addEventListener('click',()=>{const m=b.dataset.m;
+ if(['kitchen','turn','clock'].includes(m)){if(st.mode==='timer'&&st.tType===m)return;
+  if(st.mode==='timer'&&ck.running)ckStop();if(tm.running)tPause();
+  const chg=st.tType!==m;st.mode='timer';st.tType=m;save();if(chg)tReset();else build();return;}
+ if(st.mode!==m){if(st.mode==='timer'){if(ck.running)ckStop();if(tm.running)tPause();}st.mode=m;save();build();}}));
 
 /* keep screen awake */
 let lock=null;
@@ -778,7 +786,7 @@ function drawSettings(){
   <span class="emo" style="flex-basis:100%"><span style="color:#888;font-size:13px">候補：</span>${['⭐','❤️','❌','⭕️','💀','🪙','🍎','🔥','💎','🍺','⚠️','🏆'].map(x=>`<i data-em="${x}">${x}</i>`).join('')}</span>
   <span class="rng" style="flex-basis:100%">5個で[5]、10個で[10]の大きいアイコンにまとめて表示（例：16個 → [10]+[5]+1）</span>`:''}</div>
  <div class="sec">タイマーモード</div>
- <div class="row"><label>種類</label><select id="sTType"><option value="turn"${st.tType!=='kitchen'?' selected':''}>手番タイマー（タップで時間が戻る）</option><option value="kitchen"${st.tType==='kitchen'?' selected':''}>キッチンタイマー</option><option value="clock"${st.tType==='clock'?' selected':''}>持ち時間（プレイヤーごと）</option></select></div>
+ <div class="row"><label>種類（上部バーでも切替）</label><select id="sTType"><option value="turn"${st.tType!=='kitchen'?' selected':''}>手番タイマー（タップで時間が戻る）</option><option value="kitchen"${st.tType==='kitchen'?' selected':''}>キッチンタイマー</option><option value="clock"${st.tType==='clock'?' selected':''}>持ち時間（プレイヤーごと）</option></select></div>
  <div class="row"><label>時間</label><input type="number" inputmode="numeric" id="sTH" min="0" max="23" value="${st.tH||0}" style="width:70px">時間
   <input type="number" inputmode="numeric" id="sTM" min="0" max="59" value="${st.tM||0}" style="width:70px">分
   <input type="number" inputmode="numeric" id="sTS" min="0" max="59" value="${st.tS||0}" style="width:70px">秒</div>
@@ -840,7 +848,7 @@ function drawSettings(){
  box.querySelector('#sLines').onchange=e=>{st.lines=e.target.checked;save();};
  box.querySelector('#sBig').onchange=e=>{st.bigDelta=e.target.checked;save();};
  box.querySelector('#sNameFont').onchange=e=>{st.nameFont=e.target.value.startsWith('自動')?'':e.target.value;save();};
- box.querySelector('#sTType').onchange=e=>{st.tType=e.target.value;save();tReset();};
+ box.querySelector('#sTType').onchange=e=>{st.tType=e.target.value;if(st.mode==='timer'){const k=st.tType;document.querySelectorAll('#modeSw button').forEach(b=>b.classList.toggle('on',b.dataset.m===k));}save();tReset();};
  ['sTH','sTM','sTS'].forEach((id,k)=>{box.querySelector('#'+id).onchange=e=>{let v=Math.max(0,Math.min(k?59:23,parseInt(e.target.value,10)||0));e.target.value=v;st[['tH','tM','tS'][k]]=v;
   if(tFull()<1000){st.tS=1;}save();tReset();};});
  box.querySelector('#sTRot').onchange=e=>{st.tRotate=e.target.checked;save();tReset();};
