@@ -104,6 +104,8 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 .tpanel.ckp.act{z-index:2}
 .tpanel .tbar{position:absolute;left:0;right:0;bottom:0;height:100%;z-index:0;pointer-events:none}
 .tpanel .name,.tpanel .tdig{position:relative;z-index:1}
+.tpanel .tc{display:inline-block;text-align:center}
+.tpanel .tp{display:inline-block}
 .tpanel .tdig{flex:1;display:flex;align-items:center;justify-content:center;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums lining-nums;
  text-shadow:0 0 .03em rgba(0,0,0,.55),0 .02em .09em rgba(0,0,0,.5),0 0 .18em rgba(0,0,0,.25)}  /* 得点表示と同じ影 */
 .tpanel .tst{opacity:.85;font-weight:700;margin-left:auto;padding-right:.4em;font-size:.75em;flex-shrink:0}
@@ -604,10 +606,15 @@ function fmtParts(ms){
  if(full>=60)return [Math.floor(tot/60)+':'+p2(sec),cs];
  return [String(tot),cs];}
 const fmtTime=ms=>fmtParts(ms).join('');
+/* 各桁を同じ幅の枠に1文字ずつ置き、桁数が減っても位置が動かないようにする。
+   上の桁が不要になった分は空欄のまま場所を残す（tplLen：その時計で出る最大の文字数） */
+let tplLen=0;
+function cellsHTML(str,pad){
+ const w=(ratio*1.04).toFixed(3)+'em';
+ return str.padStart(pad,' ').split('').map(c=>/\d| /.test(c)?`<span class="tc" style="width:${w}">${c===' '?'':c}</span>`:`<span class="tp">${c}</span>`).join('');}
 function setTv(el,ms,sample){
- let [a,b]=fmtParts(ms);if(sample){a=a.replace(/\d/g,'8');b=b.replace(/\d/g,'8');}
- if(!b){el.textContent=a;return;}
- el.textContent=a;const sm=document.createElement('span');sm.className='tcs';sm.style.fontSize=(st.tCsPct||50)+'%';sm.textContent=b;el.append(sm);}
+ let [a,b]=fmtParts(ms);if(sample){a=a.replace(/\d/g,'8');b=b.replace(/\d/g,'8');tplLen=Math.max(tplLen,a.length);}
+ el.innerHTML=cellsHTML(a,tplLen)+(b?`<span class="tcs" style="font-size:${st.tCsPct||50}%">${cellsHTML(b,b.length)}</span>`:'');}
 function buildTimer(){
  if(st.tType==='clock')return ckBuild();
  board.style.gap='6px';board.style.gridTemplateColumns='1fr';board.style.gridTemplateRows='1fr';
@@ -632,7 +639,7 @@ function layoutTimer(){
  if(st.tType==='clock')return ckLayout();
  const e=tm.el;if(!e)return;const r=e.pn.getBoundingClientRect();if(!r.width)return;
  const nh=nameH(r.height);e.nm.style.height=nh+'px';e.nm.style.fontSize=(nh*0.58)+'px';
- e.dg.style.fontSize='100px';setTv(e.tv,tFull(),true);
+ e.dg.style.fontSize='100px';tplLen=0;setTv(e.tv,tFull(),true);
  const w=e.tv.getBoundingClientRect().width||1;const s=sc();
  e.dg.style.fontSize=Math.max(10,Math.min((r.height-nh)*0.8,r.width*0.94*100/w)*s)+'px';
  tRender();
@@ -722,7 +729,7 @@ function ckLayout(){
  const g=calcGrid();board.style.gridTemplateColumns=`repeat(${g.c},1fr)`;board.style.gridTemplateRows=`repeat(${g.r},1fr)`;
  ck.els.forEach(e=>{const r=e.pn.getBoundingClientRect();if(!r.width)return;
   const nh=nameH(r.height);e.nm.style.height=nh+'px';e.nm.style.fontSize=(nh*0.58)+'px';
-  e.dg.style.fontSize='100px';setTv(e.tv,Math.max(tFull(),ck.t.reduce((a,b)=>Math.max(a,b),0)),true);const w=e.tv.getBoundingClientRect().width||1;
+  e.dg.style.fontSize='100px';tplLen=0;setTv(e.tv,Math.max(tFull(),ck.t.reduce((a,b)=>Math.max(a,b),0)),true);const w=e.tv.getBoundingClientRect().width||1;
   e.dg.style.fontSize=Math.max(10,Math.min((r.height-nh)*0.8,r.width*0.92*100/w)*sc())+'px';});
  ckRender();
 }
