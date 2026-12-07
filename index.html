@@ -106,6 +106,9 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 .tpanel .name,.tpanel .tdig{position:relative;z-index:1}
 .tpanel .tc{display:inline-block;text-align:center}
 .tpanel .tp{display:inline-block}
+.ckf{position:absolute;left:0;right:0;text-align:center;z-index:3;pointer-events:none;font-weight:800;white-space:nowrap;
+ text-shadow:0 0 .06em rgba(0,0,0,.9),0 0 .15em rgba(0,0,0,.7),0 .03em .2em rgba(0,0,0,.5);animation:ckfloat 1s cubic-bezier(.12,.75,.3,1) forwards}
+@keyframes ckfloat{0%{transform:translateY(0);opacity:1}60%{opacity:1}100%{transform:translateY(-1.2em);opacity:0}}
 .tpanel .tdig{flex:1;display:flex;align-items:center;justify-content:center;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums lining-nums;
  text-shadow:0 0 .03em rgba(0,0,0,.55),0 .02em .09em rgba(0,0,0,.5),0 0 .18em rgba(0,0,0,.25)}  /* 得点表示と同じ影 */
 .tpanel .tst{opacity:.85;font-weight:700;margin-left:auto;padding-right:.4em;font-size:.75em;flex-shrink:0}
@@ -691,9 +694,23 @@ function ckTap(){
  ckEnsure();
  if(!ck.running&&!ck.flag[ck.idx]){ckStart();return;}        /* 開始前・一時停止中はタップで再開 */
  const was=ck.running;ckStop();
- if(was&&st.tFischer)ck.t[ck.idx]+=(+st.tInc||0)*1000;       /* フィッシャールール：手番終了で加算 */
- const j=ckNext(ck.idx,1);if(j<0){ckBuild();return;}
- ck.idx=j;ck.lastSec=null;ck.end=performance.now()+ck.t[j];ck.running=true;ck.started=true;ckBuild();}
+ const prev=ck.idx,inc=(was&&st.tFischer)?(+st.tInc||0):0;
+ if(inc)ck.t[prev]+=inc*1000;       /* フィッシャールール：手番終了で加算 */
+ const j=ckNext(ck.idx,1);if(j<0){ckBuild();if(inc)ckFloat(prev,inc);return;}
+ ck.idx=j;ck.lastSec=null;ck.end=performance.now()+ck.t[j];ck.running=true;ck.started=true;ckBuild();if(inc)ckFloat(prev,inc);}
+/* 加算した時間を、数字の上からふわっと上がって（だんだん減速）消える表示で示す（全体1秒） */
+function ckFloat(i,sec){
+ const e=ck.els[i];if(!e)return;
+ const m=Math.floor(sec/60),r=sec%60;
+ const txt='+'+(m?m+'min.':'')+(r||!m?r+'sec.':'');
+ const fs=parseFloat(e.dg.style.fontSize)||80;
+ const tr=e.tv.getBoundingClientRect(),pr=e.pn.getBoundingClientRect();
+ const f=document.createElement('div');f.className='ckf';f.textContent=txt;
+ f.style.fontSize=Math.max(16,fs*0.32)+'px';f.style.color=theme()==='white'?st.players[i].color:onBlack(st.players[i].color);f.style.fontFamily=nameFontStack();
+ /* 数字の上端付近から出て、枠の中で上がりきって消える */
+ const fpx=Math.max(16,fs*0.32),nh=nameH(pr.height);
+ f.style.top=Math.max(nh+fpx*1.3,tr.top-pr.top+fs*0.1)+'px';
+ e.pn.append(f);setTimeout(()=>f.remove(),1050);}
 function ckPrev(){ckEnsure();const was=ck.running;ckStop();const j=ckNext(ck.idx,-1);if(j<0)return;ck.idx=j;
  if(was){ck.end=performance.now()+ck.t[j];ck.running=true;}ckBuild();}
 function ckTick(){
