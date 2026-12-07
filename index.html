@@ -266,9 +266,11 @@ function extendHits(dg,box){
  const cr=box.getBoundingClientRect(),f=ds[0].getBoundingClientRect(),l=ds[ds.length-1].getBoundingClientRect();
  dg.style.setProperty('--et',Math.max(0,f.top-cr.top)+'px');
  dg.style.setProperty('--eb',Math.max(0,cr.bottom-f.bottom)+'px');
- for(const d of ds){d.style.removeProperty('--el');d.style.removeProperty('--er');}
- ds[0].style.setProperty('--el',Math.max(0,f.left-cr.left)+'px');
- ds[ds.length-1].style.setProperty('--er',Math.max(0,cr.right-l.right)+'px');
+ /* 左右方向：枠の横幅を桁数で等分し、各桁の操作領域をその区画ぴったりにする（数字の見た目の位置によらず同じ幅） */
+ const cw=cr.width/ds.length;
+ [...ds].forEach((d,k)=>{const r=k===0?f:k===ds.length-1?l:d.getBoundingClientRect();
+  d.style.setProperty('--el',(r.left-(cr.left+k*cw))+'px');
+  d.style.setProperty('--er',((cr.left+(k+1)*cw)-r.right)+'px');});
 }
 function flash(el){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),120);}
 
@@ -534,7 +536,8 @@ function layoutRound(){
   row.val.style.fontSize=f+'px';
   row.cells.forEach(o=>{
    const w=o.cell.getBoundingClientRect().width;
-   const px=Math.max(0,(w-D*f*k*1.08)/2);
+   /* 他のモードと同じく、横幅を桁数で等分した区画の中央に各桁を表示 */
+   const px=w*0.03;
    o.dg.style.padding=`${top+vpad}px ${px}px ${vpad}px`;
    o.dg.style.fontSize=f+'px';
    extendHits(o.dg,o.cell);
