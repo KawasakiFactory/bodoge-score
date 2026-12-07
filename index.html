@@ -105,7 +105,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 .tpanel .tbar{position:absolute;left:0;right:0;bottom:0;height:100%;z-index:0;pointer-events:none}
 .tpanel .name,.tpanel .tdig{position:relative;z-index:1}
 .tpanel .tdig{flex:1;display:flex;align-items:center;justify-content:center;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums lining-nums;
- text-shadow:0 0 .03em rgba(0,0,0,.55),0 .02em .09em rgba(0,0,0,.5),0 0 .18em rgba(0,0,0,.25)}
+ text-shadow:0 0 .03em rgba(0,0,0,.55),0 .02em .09em rgba(0,0,0,.5),0 0 .18em rgba(0,0,0,.25)}  /* 得点表示と同じ影 */
 .tpanel .tst{opacity:.85;font-weight:700;margin-left:auto;padding-right:.4em;font-size:.75em;flex-shrink:0}
 .tpanel.timeup{animation:tblink 1s steps(1) infinite}
 @keyframes tblink{50%{filter:brightness(1.6) saturate(.6)}}
@@ -622,7 +622,7 @@ function buildTimer(){
  const tv=document.createElement('span');dg.append(tv);
  /* 残り時間バー：残りの割合に合わせて上から下へ下がっていく */
  const bar=document.createElement('div');bar.className='tbar';bar.style.display=st.tBar?'':'none';
- const t2=theme();bar.style.background=t2==='color'?'rgba(255,255,255,.2)':t2==='white'?hexA(p.color,.18):hexA(th.num,.22);
+ const t2=theme();bar.style.background=t2==='color'?'rgba(255,255,255,.2)':t2==='white'?hexA(p.color,.42):hexA(th.num,.45);
  pn.append(bar,nm,dg);board.append(pn);
  tm.el={pn,nm,stt,dg,tv,bar};
  pn.addEventListener('pointerdown',e=>{e.preventDefault();tTap();});
@@ -710,7 +710,7 @@ function ckBuild(){
   dg.style.color=act?th.num:(t==='color'?hexA(onBlack(p.color),.75):th.num);
   const tv=document.createElement('span');dg.append(tv);
   const bar=document.createElement('div');bar.className='tbar';bar.style.display=st.tBar?'':'none';
-  bar.style.background=act&&t==='color'?'rgba(255,255,255,.2)':hexA(t==='black'||t==='color'?onBlack(p.color):p.color,act?.2:.12);
+  bar.style.background=act&&t==='color'?'rgba(255,255,255,.2)':hexA(t==='black'||t==='color'?onBlack(p.color):p.color,act?.42:.2);
   pn.append(bar,nm,dg);board.append(pn);
   ck.els.push({pn,nm,stt,dg,tv,bar});
  });
