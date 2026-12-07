@@ -103,6 +103,10 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 .tpanel.ckp{grid-column:auto;grid-row:auto;transition:opacity .2s}
 .tpanel.ckp.act{z-index:2}
 .tpanel .tbar{position:absolute;left:0;right:0;bottom:0;height:100%;z-index:0;pointer-events:none}
+/* バーの境目：全色共通の赤い光沢の線（周りに白い光彩をつけて赤背景でも目立つように） */
+.tpanel .tbar::before{content:"";position:absolute;left:0;right:0;top:-2px;height:4px;border-radius:2px;
+ background:linear-gradient(to bottom,#ff9a9a 0%,#ff2020 45%,#c40000 100%);
+ box-shadow:0 0 4px 1px rgba(255,40,40,.95),0 0 10px 3px rgba(255,255,255,.85),0 0 22px 6px rgba(255,255,255,.35)}
 .tpanel .name,.tpanel .tdig{position:relative;z-index:1}
 .tpanel .tc{display:inline-block;text-align:center}
 .tpanel .tp{display:inline-block}
