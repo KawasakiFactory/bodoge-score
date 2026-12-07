@@ -106,6 +106,11 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 .tpanel .name,.tpanel .tdig{position:relative;z-index:1}
 .tpanel .tc{display:inline-block;text-align:center}
 .tpanel .tp{display:inline-block}
+.ckx{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible}
+.ckx line{stroke:#e8262b;stroke-width:9;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.9;filter:drop-shadow(0 0 3px rgba(0,0,0,.6))}
+.ckr{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;z-index:3;pointer-events:none;font-weight:800;color:#fff;line-height:1;
+ text-shadow:0 0 .06em #000,0 0 .15em rgba(0,0,0,.8),0 .04em .25em rgba(0,0,0,.6)}
+.ckr.win{color:#ffd54a}
 .ckf{position:absolute;left:0;right:0;text-align:center;z-index:3;pointer-events:none;font-weight:800;white-space:nowrap;
  text-shadow:0 0 .06em rgba(0,0,0,.9),0 0 .15em rgba(0,0,0,.7),0 .03em .2em rgba(0,0,0,.5);animation:ckfloat 1s cubic-bezier(.12,.75,.3,1) forwards}
 @keyframes ckfloat{0%{transform:translateY(0);opacity:1}60%{opacity:1}100%{transform:translateY(-1.2em);opacity:0}}
@@ -687,8 +692,8 @@ setInterval(()=>{
 /* ===== 持ち時間（プレイヤーごとの持ち時間・対局時計） =====
    タップで手番のプレイヤーの時計が止まり、次のプレイヤーの時計が動き出す。時間は回復しない。
    フィッシャールール：手番を終えるたびに、その人に設定秒数を加算。時間切れのプレイヤーは順番から外す。 */
-const ck={t:[],flag:[],running:false,end:0,idx:0,started:false,lastSec:null,els:[]};
-function ckInit(){const n=st.players.length;ck.t=Array(n).fill(tFull());ck.flag=Array(n).fill(false);ck.running=false;ck.idx=0;ck.started=false;ck.lastSec=null;}
+const ck={t:[],flag:[],rank:[],running:false,end:0,idx:0,started:false,lastSec:null,els:[]};
+function ckInit(){const n=st.players.length;ck.t=Array(n).fill(tFull());ck.flag=Array(n).fill(false);ck.rank=Array(n).fill(0);ck.running=false;ck.idx=0;ck.started=false;ck.lastSec=null;}
 function ckEnsure(){if(ck.t.length!==st.players.length)ckInit();}
 const ckLeft=i=>(ck.running&&i===ck.idx)?Math.max(0,ck.end-performance.now()):(ck.t[i]??tFull());
 function ckStart(){ckEnsure();if(ck.running||ck.flag[ck.idx])return;audioInit();ck.end=performance.now()+ck.t[ck.idx];ck.running=true;ck.started=true;ck.lastSec=null;ckBuild();}
@@ -720,7 +725,13 @@ function ckPrev(){ckEnsure();const was=ck.running;ckStop();const j=ckNext(ck.idx
 function ckTick(){
  if(!ck.running)return;
  const left=ckLeft(ck.idx),sec=Math.ceil(left/1000);
- if(left<=0){ck.t[ck.idx]=0;ck.flag[ck.idx]=true;ck.running=false;beep(880,0.5);beep(880,0.5,0.6);beep(880,0.9,1.2);ckBuild();return;}
+ if(left<=0){
+  /* 時間切れ：切れた順に下から順位をつける（最初に切れた人が最下位）。残りが1人になったらその人が1位で終了 */
+  const n=st.players.length,out=ck.flag.filter(Boolean).length;
+  ck.t[ck.idx]=0;ck.flag[ck.idx]=true;ck.rank[ck.idx]=n-out;ck.running=false;
+  const alive=[...ck.flag.keys()].filter(k=>!ck.flag[k]);
+  if(alive.length===1&&n>1)ck.rank[alive[0]]=1;
+  beep(880,0.5);beep(880,0.5,0.6);beep(880,0.9,1.2);ckBuild();return;}
  if(sec!==ck.lastSec){if(sec<=(+st.tWarn||0)&&ck.lastSec!==null)beep(660,0.12);ck.lastSec=sec;}
  ckRender();}
 function ckBuild(){
@@ -743,6 +754,13 @@ function ckBuild(){
   const bar=document.createElement('div');bar.className='tbar';bar.style.display=st.tBar?'':'none';
   bar.style.background=act&&t==='color'?'rgba(255,255,255,.2)':hexA(t==='black'||t==='color'?onBlack(p.color):p.color,act?.42:.2);
   pn.append(bar,nm,dg);board.append(pn);
+  if(ck.rank[i]){
+   /* 時間切れの✖（対角線の図形）と順位 */
+   const x=document.createElementNS('http://www.w3.org/2000/svg','svg');x.setAttribute('class','ckx');x.setAttribute('preserveAspectRatio','none');x.setAttribute('viewBox','0 0 100 100');
+   if(flag)x.innerHTML='<line x1="4" y1="4" x2="96" y2="96"/><line x1="96" y1="4" x2="4" y2="96"/>';
+   const rk=document.createElement('div');rk.className='ckr'+(flag?'':' win');rk.textContent=ck.rank[i]+'位';rk.style.fontFamily=nameFontStack();
+   pn.append(x,rk);
+  }
   ck.els.push({pn,nm,stt,dg,tv,bar});
  });
  board.onpointerdown=st.mode==='timer'&&st.tType==='clock'?(e=>{if(e.target.closest('#ctrl'))return;e.preventDefault();ckTap();}):null;
@@ -752,6 +770,8 @@ function ckLayout(){
  if(!ck.els.length)return;
  const g=calcGrid();board.style.gridTemplateColumns=`repeat(${g.c},1fr)`;board.style.gridTemplateRows=`repeat(${g.r},1fr)`;
  ck.els.forEach(e=>{const r=e.pn.getBoundingClientRect();if(!r.width)return;
+  const rk=e.pn.querySelector('.ckr');if(rk)rk.style.fontSize=Math.min(r.height*0.42,r.width*0.3)+'px';
+  const lx=e.pn.querySelectorAll('.ckx line');lx.forEach(l=>l.style.strokeWidth=Math.max(6,Math.min(r.width,r.height)*0.05));
   const nh=nameH(r.height);e.nm.style.height=nh+'px';e.nm.style.fontSize=(nh*0.58)+'px';
   e.dg.style.fontSize='100px';tplLen=0;setTv(e.tv,Math.max(tFull(),ck.t.reduce((a,b)=>Math.max(a,b),0)),true);const w=e.tv.getBoundingClientRect().width||1;
   e.dg.style.fontSize=Math.max(10,Math.min((r.height-nh)*0.8,r.width*0.92*100/w)*sc())+'px';});
@@ -762,7 +782,7 @@ function ckRender(){
  ck.els.forEach((e,i)=>{const left=ckLeft(i);setTv(e.tv,left);
   if(st.tBar)e.bar.style.height=(Math.max(0,Math.min(1,left/tFull()))*100)+'%';
   e.stt.textContent=ck.flag[i]?'時間切れ':(i===ck.idx&&!ck.running)?(ck.started?'一時停止中':'▶ タップでスタート'):'';
-  e.pn.classList.toggle('timeup',!!ck.flag[i]&&i===ck.idx);});
+  e.pn.classList.toggle('timeup',false);});
  document.getElementById('playBtn').textContent=ck.running?'⏸':'▶';
 }
 /* 上部バーのモード切替。キッチン・手番・持ち時間はタイマーモードの種類として切り替える */
