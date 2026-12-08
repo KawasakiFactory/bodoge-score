@@ -68,6 +68,8 @@ body.inv #bar{background:#fff}
 .shadownum .ch,.rval.shadownum{text-shadow:0 0 .03em rgba(0,0,0,.55),0 .02em .09em rgba(0,0,0,.5),0 0 .18em rgba(0,0,0,.25)}
 .lightbg .lead .ch{opacity:.35}
 /* 白など明るいプレイヤーカラーの背景に白い数字が乗る時だけ、影を濃くして読みやすく */
+.dkg .ch,.dkg .rval,.dkg .tdig,.dkg .sv,.dkg .name,.dkg .rname,.dkg .ckf,#bigd.dkg .bv,#bigd.dkg .bn{text-shadow:0 0 .03em rgba(255,255,255,.95),0 0 .07em rgba(255,255,255,.85),0 .02em .12em rgba(255,255,255,.7),0 0 .22em rgba(255,255,255,.45)!important}
+.dkg .lead .ch{opacity:.35}
 .lightbg .ch,.rval.lightbg,.tpanel .tdig.lightbg{text-shadow:0 0 .03em rgba(0,0,0,.95),0 0 .07em rgba(0,0,0,.85),0 .02em .12em rgba(0,0,0,.7),0 0 .22em rgba(0,0,0,.45)!important}
 #board.lines .digit+.digit::before{content:"";position:absolute;left:0;top:6%;bottom:6%;width:1px;background:currentColor;opacity:.1}
 #board.lines .digit::after{content:"";position:absolute;left:4%;right:4%;top:50%;height:1px;background:currentColor;opacity:.1;z-index:2}
@@ -236,7 +238,8 @@ function onBlack(hex){const [r,g,b]=rgb(hex).map(x=>x/255);const L=x=>x<=.03928?
  return .2126*L(r)+.7152*L(g)+.0722*L(b)<0.03?'#aaa':hex;}  /* 黒に近い色は黒背景で見えないので灰色に */
 function themeOf(p){const t=theme(),c=p.color;
  if(t==='white')return{bg:'#fff',name:invName(c),num:c,stripBg:'#fff',stripLine:isLight(c)?'#bbb':c};
- if(t==='black')return{bg:'#111113',name:onBlack(c),num:onBlack(c),stripBg:'#000',stripLine:onBlack(c),edge:onBlack(c)};
+ /* 黒背景で黒のプレイヤー：文字は黒のまま、白い光彩で縁取って黒だとわかるように（dk:true） */
+ if(t==='black'){const dk=onBlack(c)!==c;return{bg:'#111113',name:dk?'#000':c,num:dk?'#000':c,stripBg:'#000',stripLine:onBlack(c),edge:onBlack(c),dk};}
  return{bg:c,name:textColor(c),num:'#fff',stripBg:'#fff',stripLine:null};}
 function textColor(hex){const [r,g,b]=rgb(hex).map(x=>x/255);
  const L=x=>x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4);const y=.2126*L(r)+.7152*L(g)+.0722*L(b);return y>.4?'#111':'#fff';}
@@ -335,6 +338,7 @@ function buildTotal(){
   const pn=document.createElement('div');pn.className='panel';
   const th=themeOf(p);
   pn.style.background=th.bg;pn.style.color=th.name;
+  if(th.dk)pn.classList.add('dkg');
   if(th.edge)pn.style.boxShadow='inset 0 0 0 2px '+th.edge;
   const nm=document.createElement('div');nm.className='name';
   const t=document.createElement('span');t.className='t';t.textContent=p.name;
@@ -421,7 +425,7 @@ function bigShow(i,d,label,key){
  const bc=t==='white'?[255,255,255,.88]:t==='black'?[0,0,0,.86]:[cr,cg,cb,.82],c0=`rgba(${bc[0]},${bc[1]},${bc[2]},0)`,c1=`rgba(${bc[0]},${bc[1]},${bc[2]},${bc[3]})`;
  bigBand.style.background=`linear-gradient(to bottom,${c0} 0%,${c1} 24%,${c1} 76%,${c0} 100%)`;
  bigN.textContent=p.name+(label?'  '+label:'');bigN.style.color=th.name;bigN.style.fontFamily=nameFontStack();
- bigV.style.color=th.num;
+ bigV.style.color=th.num;bigd.classList.toggle('dkg',!!th.dk);
  bigV.textContent=(bigAcc>0?'+':bigAcc<0?minusChar():'±')+Math.abs(bigAcc);
  bigV.style.fontFamily=fontStack();bigV.style.fontWeight=st.bold?'700':'400';
  bigV.classList.toggle('isneg',!!st.negRed&&bigAcc<0);
@@ -453,7 +457,7 @@ function buildRound(){
   const rs=roundsOf(p);const tc=tint(p.color);const row={cells:[],tot:null,val:null};
   const tot=document.createElement('div');tot.className='rtot';
   const th=themeOf(p);
-  tot.style.background=th.bg;tot.style.color=th.name;if(th.edge)tot.style.boxShadow='inset 0 0 0 2px '+th.edge;
+  tot.style.background=th.bg;tot.style.color=th.name;if(th.dk)tot.classList.add('dkg');if(th.edge)tot.style.boxShadow='inset 0 0 0 2px '+th.edge;
   const nm=document.createElement('span');nm.className='rname';nm.textContent=p.name;
   nm.addEventListener('pointerup',e=>{e.preventDefault();openRename('p',i);});nm.style.fontFamily=nameFontStack();
   const val=document.createElement('span');val.className='rval';val.style.color=th.num;
@@ -658,7 +662,7 @@ function buildTimer(){
  if(st.tType==='clock')return ckBuild();
  board.style.gap='6px';board.style.gridTemplateColumns='1fr';board.style.gridTemplateRows='1fr';
  const p=tPlayer(),th=themeOf(p);
- const pn=document.createElement('div');pn.className='panel tpanel';pn.style.background=th.bg;pn.style.color=th.name;
+ const pn=document.createElement('div');pn.className='panel tpanel';pn.style.background=th.bg;pn.style.color=th.name;if(th.dk)pn.classList.add('dkg');
  if(th.edge)pn.style.boxShadow='inset 0 0 0 2px '+th.edge;
  const nm=document.createElement('div');nm.className='name';nm.style.fontFamily=nameFontStack();
  const t=document.createElement('span');t.className='t';t.textContent=p.name;
@@ -743,7 +747,7 @@ function ckFloat(i,sec){
  const fs=parseFloat(e.dg.style.fontSize)||80;
  const tr=e.tv.getBoundingClientRect(),pr=e.pn.getBoundingClientRect();
  const f=document.createElement('div');f.className='ckf';f.textContent=txt;
- f.style.fontSize=Math.max(16,fs*0.32)+'px';f.style.color=theme()==='white'?st.players[i].color:onBlack(st.players[i].color);f.style.fontFamily=nameFontStack();
+ f.style.fontSize=Math.max(16,fs*0.32)+'px';f.style.color=theme()==='white'?st.players[i].color:theme()==='black'?themeOf(st.players[i]).num:onBlack(st.players[i].color);f.style.fontFamily=nameFontStack();
  /* 数字の上端付近から出て、枠の中で上がりきって消える */
  const fpx=Math.max(16,fs*0.32),nh=nameH(pr.height);
  f.style.top=Math.max(nh+fpx*1.3,tr.top-pr.top+fs*0.1)+'px';
@@ -769,6 +773,7 @@ function ckBuild(){
   const act=i===ck.idx,th=themeOf(p),flag=ck.flag[i];
   const pn=document.createElement('div');pn.className='panel tpanel ckp'+(act?' act':'')+(flag?' flag':'');
   /* 手番のプレイヤーだけ通常の配色で光らせ、他は暗く控えめに */
+  if(th.dk)pn.classList.add('dkg');
   if(act){pn.style.background=th.bg;pn.style.color=th.name;
    const ring=t==='color'?'#fff':th.num;pn.style.boxShadow=`0 0 0 3px ${ring}, 0 0 26px 8px ${hexA(t==='black'?th.num:p.color,.75)}`;}
   else{const c=t==='color'?onBlack(p.color):th.num;pn.style.background=t==='white'?'#fff':'#1c1c20';pn.style.color=t==='white'?th.name:c;pn.style.opacity=t==='color'?'1':'.5';
