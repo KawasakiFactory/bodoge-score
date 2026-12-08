@@ -123,7 +123,10 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 @keyframes ckfloat{0%{transform:translateY(0);opacity:1}60%{opacity:1}100%{transform:translateY(-1.2em);opacity:0}}
 .tpanel .tdig{flex:1;display:flex;align-items:center;justify-content:center;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums lining-nums;
  text-shadow:0 0 .03em rgba(0,0,0,.55),0 .02em .09em rgba(0,0,0,.5),0 0 .18em rgba(0,0,0,.25)}  /* 得点表示と同じ影 */
-.tpanel .tst{opacity:.85;font-weight:700;margin-left:auto;padding-right:.4em;font-size:.75em;flex-shrink:0}
+.tpanel .tst{opacity:.85;font-weight:700;margin-left:auto;padding-right:.4em;font-size:.75em;flex-shrink:0;white-space:nowrap}
+.tpanel .name.wrap{flex-wrap:wrap;align-content:center;row-gap:.1em}
+.tpanel .name.wrap .tst{margin-left:0;flex-basis:100%;padding-right:0;font-size:1em}
+.tpanel .name.wrap .t{flex-basis:100%}
 .tpanel.timeup{animation:tblink 1s steps(1) infinite}
 @keyframes tblink{50%{filter:brightness(1.6) saturate(.6)}}
 @media (max-width:760px){#ctrl .mode button{padding:0 7px;font-size:12px}#ctrl{gap:4px}#ctrl button{width:36px}}
@@ -638,6 +641,19 @@ function cellsHTML(str,pad){
 function setTv(el,ms,sample){
  let [a,b]=fmtParts(ms);if(sample){a=a.replace(/\d/g,'8');b=b.replace(/\d/g,'8');tplLen=Math.max(tplLen,a.length);}
  el.innerHTML=cellsHTML(a,tplLen)+(b?`<span class="tcs" style="font-size:${st.tCsPct||50}%">${cellsHTML(b,b.length)}</span>`:'');}
+/* 状態表示（時間切れ・一時停止中など）：枠が細くても見切れないよう、入りきらなければ文字を縮め、それでも無理なら名前の下の行に回す */
+function setStt(e,txt){
+ if(e.stt.textContent===txt&&e.sttW===e.nm.clientWidth)return;
+ e.stt.textContent=txt;e.sttW=e.nm.clientWidth;e.stt.style.fontSize='';
+ e.nm.classList.remove('wrap');if(e.nmBase)e.nm.style.fontSize=e.nmBase;
+ if(!txt)return;
+ const cs=getComputedStyle(e.nm),avail=e.nm.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+ const nameW=Math.min(e.nm.querySelector('.t').scrollWidth,avail*0.5),room=avail-nameW-8,w=e.stt.scrollWidth;
+ if(w<=room)return;
+ const k=room/w;
+ if(k>=0.55){e.stt.style.fontSize=(parseFloat(getComputedStyle(e.stt).fontSize)*k)+'px';return;}
+ /* 2行に分ける時は、名前欄の高さに2行が収まるよう文字を小さく */
+ e.nm.style.fontSize=(e.nm.clientHeight*0.4)+'px';e.nm.classList.add('wrap');const w2=e.stt.scrollWidth;if(w2>avail)e.stt.style.fontSize=(parseFloat(getComputedStyle(e.stt).fontSize)*avail/w2)+'px';}
 function buildTimer(){
  if(st.tType==='clock')return ckBuild();
  board.style.gap='6px';board.style.gridTemplateColumns='1fr';board.style.gridTemplateRows='1fr';
@@ -665,7 +681,7 @@ function buildTimer(){
 function layoutTimer(){
  if(st.tType==='clock')return ckLayout();
  const e=tm.el;if(!e)return;const r=e.pn.getBoundingClientRect();if(!r.width)return;
- const nh=nameH(r.height);e.nm.style.height=nh+'px';e.nm.style.fontSize=(nh*0.58)+'px';
+ const nh=nameH(r.height);e.nm.style.height=nh+'px';e.nm.style.fontSize=(nh*0.58)+'px';e.nmBase=e.nm.style.fontSize;e.sttW=null;
  e.dg.style.fontSize='100px';tplLen=0;setTv(e.tv,tFull(),true);
  const w=e.tv.getBoundingClientRect().width||1;const s=sc();
  e.dg.style.fontSize=Math.max(10,Math.min((r.height-nh)*0.8,r.width*0.94*100/w)*s)+'px';
@@ -676,7 +692,7 @@ function tRender(){
  const e=tm.el;if(!e||st.mode!=='timer')return;
  const left=tLeft();setTv(e.tv,left);
  if(st.tBar)e.bar.style.height=(Math.max(0,Math.min(1,left/tFull()))*100)+'%';
- e.stt.textContent=tm.up?'時間切れ':tm.running?'':(tm.left==null?'▶ タップでスタート':'一時停止中');
+ setStt(e,tm.up?'時間切れ':tm.running?'':(tm.left==null?'▶ タップでスタート':'一時停止中'));
  e.pn.classList.toggle('timeup',tm.up);
  document.getElementById('playBtn').textContent=tm.running?'⏸':'▶';
 }
@@ -787,7 +803,7 @@ function ckLayout(){
  ck.els.forEach(e=>{const r=e.pn.getBoundingClientRect();if(!r.width)return;
   const rk=e.pn.querySelector('.ckr');if(rk)rk.style.fontSize=Math.min(r.height*0.42,r.width*0.3)+'px';
   const lx=e.pn.querySelectorAll('.ckx line');lx.forEach(l=>l.style.strokeWidth=Math.max(6,Math.min(r.width,r.height)*0.05));
-  const nh=nameH(r.height);e.nm.style.height=nh+'px';e.nm.style.fontSize=(nh*0.58)+'px';
+  const nh=nameH(r.height);e.nm.style.height=nh+'px';e.nm.style.fontSize=(nh*0.58)+'px';e.nmBase=e.nm.style.fontSize;e.sttW=null;
   e.dg.style.fontSize='100px';tplLen=0;setTv(e.tv,Math.max(tFull(),ck.t.reduce((a,b)=>Math.max(a,b),0)),true);const w=e.tv.getBoundingClientRect().width||1;
   e.dg.style.fontSize=Math.max(10,Math.min((r.height-nh)*0.8,r.width*0.92*100/w)*sc())+'px';});
  ckRender();
@@ -796,7 +812,7 @@ function ckRender(){
  if(st.mode!=='timer'||st.tType!=='clock')return;
  ck.els.forEach((e,i)=>{const left=ckLeft(i);setTv(e.tv,left);
   if(st.tBar)e.bar.style.height=(Math.max(0,Math.min(1,left/tFull()))*100)+'%';
-  e.stt.textContent=ck.flag[i]?'時間切れ':(i===ck.idx&&!ck.running)?(ck.started?'一時停止中':'▶ タップでスタート'):'';
+  setStt(e,ck.flag[i]?'時間切れ':(i===ck.idx&&!ck.running)?(ck.started?'一時停止中':'▶ タップでスタート'):'');
   e.pn.classList.toggle('timeup',false);});
  document.getElementById('playBtn').textContent=ck.running?'⏸':'▶';
 }
