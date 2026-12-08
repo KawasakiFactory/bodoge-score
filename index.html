@@ -107,14 +107,14 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 .tpanel.ckp{grid-column:auto;grid-row:auto;transition:opacity .2s}
 .tpanel.ckp.act{z-index:2}
 .tpanel .tbar{position:absolute;left:0;right:0;bottom:0;height:100%;z-index:0;pointer-events:none}
-/* バーの境目：プレイヤーカラーの光沢の線（周りに白い光彩） */
 .tpanel .tbar.hz{left:0;right:auto;top:0;bottom:0;width:100%}
-.tpanel .tbar.hz::before{left:auto;right:-2px;top:0;bottom:0;width:5px;height:auto;
- background:linear-gradient(to right,color-mix(in srgb,var(--bc,#ff2020) 45%,#fff) 0%,var(--bc,#ff2020) 50%,color-mix(in srgb,var(--bc,#ff2020) 70%,#000) 100%)}
+.tpanel .tbar.hz::before{left:auto;right:0;top:0;bottom:0;width:var(--edge);height:auto;
+ background:linear-gradient(to right,transparent 0%,color-mix(in srgb,var(--bc,#ff2020) 75%,#fff) 45%,color-mix(in srgb,var(--bc,#ff2020) 45%,#fff) 100%)}
 .tpanel.barblk .name{color:#fff!important;text-shadow:0 0 .1em #000,0 0 .25em rgba(0,0,0,.7)}
-.tpanel .tbar::before{content:"";position:absolute;left:0;right:0;top:-2px;height:5px;border-radius:2px;
- background:linear-gradient(to bottom,color-mix(in srgb,var(--bc,#ff2020) 45%,#fff) 0%,var(--bc,#ff2020) 50%,color-mix(in srgb,var(--bc,#ff2020) 70%,#000) 100%);
- box-shadow:0 0 4px 1px var(--bc,#ff2020),0 0 10px 3px rgba(255,255,255,.85),0 0 22px 6px rgba(255,255,255,.35)}
+/* バーの境目：外側に光を出さず、バーの端の内側だけを明るいプレイヤーカラーのグラデーションにして、端はくっきり切る */
+.tpanel .tbar{--edge:clamp(8px,2.6vmin,28px)}
+.tpanel .tbar::before{content:"";position:absolute;left:0;right:0;top:0;height:var(--edge);
+ background:linear-gradient(to top,transparent 0%,color-mix(in srgb,var(--bc,#ff2020) 75%,#fff) 45%,color-mix(in srgb,var(--bc,#ff2020) 45%,#fff) 100%)}
 .tpanel .name,.tpanel .tdig{position:relative;z-index:1}
 .tpanel .tc{display:inline-block;text-align:center}
 /* カウントダウン音の秒数以下になったら数字のまわりを赤く光らせる */
