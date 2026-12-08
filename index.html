@@ -639,6 +639,12 @@ function beep(freq,dur,delay=0){if(!st.tSound||!actx)return;try{const t=actx.cur
  o.type='square';o.frequency.value=freq;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.18,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
  o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+dur+0.02);}catch(e){}}
 function hexA(hex,a){const [r,g,b]=rgb(hex);return `rgba(${r},${g},${b},${a})`;}
+/* 時間切れのブザー：低いノコギリ波を少しずらして2本重ね、ビーーッと濁った音を約1.3秒 */
+function buzzer(){if(!st.tSound||!actx)return;try{const t=actx.currentTime,g=actx.createGain(),f=actx.createBiquadFilter();
+ f.type='lowpass';f.frequency.value=2200;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.22,t+0.02);
+ g.gain.setValueAtTime(0.22,t+1.2);g.gain.exponentialRampToValueAtTime(0.0001,t+1.32);f.connect(g);g.connect(actx.destination);
+ [[150,'sawtooth'],[157,'sawtooth'],[300,'square']].forEach(([fr,ty],k)=>{const o=actx.createOscillator(),og=actx.createGain();o.type=ty;o.frequency.value=fr;
+  og.gain.value=k===2?0.25:0.5;o.connect(og);og.connect(f);o.start(t);o.stop(t+1.35);});}catch(e){}}
 function tPlayer(){const n=st.players.length;if(tm.idx>=n||tm.idx<0)tm.idx=0;
  return (st.tType==='turn'&&st.tRotate)?st.players[tm.idx]:{name:st.tType==='turn'?'手番タイマー':'キッチンタイマー',color:theme()==='black'?'#d4d4da':theme()==='white'?'#444448':'#4a4a52'};}  /* プレイヤー切替なしの時の色（背景に合わせて見やすい灰色） */
 /* 時間表示：設定していない上の単位は最初から出さない（30秒設定なら「30」、5分なら「5:00」、1時間以上なら「1:00:00」）。
@@ -770,7 +776,7 @@ setInterval(()=>{
  if(st.mode==='timer'&&st.tType==='clock')return ckTick();
  if(st.mode!=='timer'||!tm.running)return;
  const left=tLeft(),sec=Math.ceil(left/1000);
- if(left<=0){tm.running=false;tm.left=0;tm.up=true;beep(880,0.5);beep(880,0.5,0.6);beep(880,0.9,1.2);tRender();return;}
+ if(left<=0){tm.running=false;tm.left=0;tm.up=true;buzzer();tRender();return;}
  /* カウントダウン音：設定した秒数から1秒ごと（0＝鳴らさない） */
  if(sec!==tm.lastSec){if(sec<=(+st.tWarn||0)&&tm.lastSec!==null)beep(660,0.12);tm.lastSec=sec;}
  tRender();
@@ -817,7 +823,7 @@ function ckTick(){
   ck.t[ck.idx]=0;ck.flag[ck.idx]=true;ck.rank[ck.idx]=n-out;ck.running=false;
   const alive=[...ck.flag.keys()].filter(k=>!ck.flag[k]);
   if(alive.length===1&&n>1)ck.rank[alive[0]]=1;
-  beep(880,0.5);beep(880,0.5,0.6);beep(880,0.9,1.2);ckBuild();return;}
+  buzzer();ckBuild();return;}
  if(sec!==ck.lastSec){if(sec<=(+st.tWarn||0)&&ck.lastSec!==null)beep(660,0.12);ck.lastSec=sec;}
  ckRender();}
 function ckBuild(){
