@@ -117,6 +117,17 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
  box-shadow:0 0 4px 1px var(--bc,#ff2020),0 0 10px 3px rgba(255,255,255,.85),0 0 22px 6px rgba(255,255,255,.35)}
 .tpanel .name,.tpanel .tdig{position:relative;z-index:1}
 .tpanel .tc{display:inline-block;text-align:center}
+/* カウントダウン音の秒数以下になったら数字のまわりを赤く光らせる */
+.tpanel .tdig.warn,.dkg .tdig.warn,.tpanel .tdig.lightbg.warn{text-shadow:0 0 .03em #ff2a2a,0 0 .09em rgba(255,30,30,.95),0 0 .2em rgba(255,0,0,.75),0 0 .4em rgba(255,0,0,.45)!important}
+.khits{position:absolute;inset:0;z-index:4;pointer-events:none}
+.khit{position:absolute;pointer-events:auto}
+.khit::after{content:"";position:absolute;inset:0;background:currentColor;opacity:0;transition:opacity .25s}
+.khit.flash::after{opacity:.15;transition:none}
+.kbtns{position:relative;z-index:5;flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:0 4% 2%}
+.kgo{height:84%;min-width:42%;padding:0 1.2em;border:0;border-radius:999px;font-weight:800;letter-spacing:.06em;color:#fff;background:#1f9d4c;
+ box-shadow:0 2px 10px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.3);font-family:-apple-system,"Hiragino Sans",sans-serif}
+.kgo.stop{background:#d32f2f}
+.kgo:disabled{opacity:.35}
 .tpanel .tp{display:inline-block}
 .ckx{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible}
 .ckx line{stroke:#e8262b;stroke-width:9;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.9;filter:drop-shadow(0 0 3px rgba(0,0,0,.6))}
@@ -621,7 +632,7 @@ document.getElementById('undoBtn').addEventListener('click',()=>{
 const tm={running:false,end:0,left:null,idx:0,up:false,lastSec:null,el:null};
 tm.idx=st.turnIdx||0;
 const tFull=()=>Math.max(1,(+st.tH||0)*3600+(+st.tM||0)*60+(+st.tS||0))*1000;
-const tLeft=()=>tm.running?Math.max(0,tm.end-performance.now()):(tm.left??tFull());
+const tLeft=()=>tm.running?Math.max(0,tm.end-performance.now()):(tm.left??(st.mode==='timer'&&st.tType==='kitchen'?kSec()*1000:tFull()));
 let actx=null;
 function audioInit(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();}catch(e){}}
 function beep(freq,dur,delay=0){if(!st.tSound||!actx)return;try{const t=actx.currentTime+delay,o=actx.createOscillator(),g=actx.createGain();
@@ -636,6 +647,7 @@ function fmtParts(ms){
  const cen=!!st.tCenti,tot=cen?Math.floor(ms/1000):Math.ceil(ms/1000),h=Math.floor(tot/3600),m=Math.floor(tot%3600/60),sec=tot%60,full=tFull()/1000;
  const p2=x=>String(x).padStart(2,'0'),cs=cen?'.'+p2(Math.floor(ms%1000/10)):'';
  if(full>=3600)return [h+':'+p2(m)+':'+p2(sec),cs];
+ if(st.mode==='timer'&&st.tType==='kitchen')return [p2(h)+':'+p2(m)+':'+p2(sec),cs];  /* キッチンタイマーは常に時:分:秒 */
  if(full>=60)return [Math.floor(tot/60)+':'+p2(sec),cs];
  return [String(tot),cs];}
 const fmtTime=ms=>fmtParts(ms).join('');
@@ -663,6 +675,7 @@ function setStt(e,txt){
  e.nm.style.fontSize=(e.nm.clientHeight*0.4)+'px';e.nm.classList.add('wrap');const w2=e.stt.scrollWidth;if(w2>avail)e.stt.style.fontSize=(parseFloat(getComputedStyle(e.stt).fontSize)*avail/w2)+'px';}
 function buildTimer(){
  if(st.tType==='clock')return ckBuild();
+ const kit=st.tType==='kitchen';
  board.style.gap='6px';board.style.gridTemplateColumns='1fr';board.style.gridTemplateRows='1fr';
  const p=tPlayer(),th=themeOf(p);
  const pn=document.createElement('div');pn.className='panel tpanel';pn.style.background=th.bg;pn.style.color=th.name;if(th.dk)pn.classList.add('dkg');
@@ -682,29 +695,62 @@ function buildTimer(){
  bar.style.setProperty('--bc',p.color);
  pn.append(bar,nm,dg);board.append(pn);
  tm.el={pn,nm,stt,dg,tv,bar};
- pn.addEventListener('pointerdown',e=>{e.preventDefault();tTap();});
+ if(kit){
+  /* キッチンタイマー：各桁の上半分で＋、下半分で−（停止中のみ）。開始・停止はSTART/STOPボタン */
+  const hits=document.createElement('div');hits.className='khits';pn.append(hits);
+  const kb=document.createElement('div');kb.className='kbtns';
+  const go=document.createElement('button');go.className='kgo';go.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();audioInit();
+   if(tm.up){tm.up=false;tm.left=null;tStart();}else if(tm.running)tPause();else if(kSec()>0)tStart();});
+  kb.append(go);pn.append(kb);tm.el.hits=hits;tm.el.go=go;tm.el.kb=kb;
+  pn.addEventListener('pointerdown',e=>e.preventDefault());
+ }else pn.addEventListener('pointerdown',e=>{e.preventDefault();tTap();});
  layoutTimer();tRender();
 }
 /* 残り時間バーの向き：上から減る（縦）／右から減る（横）。自動のときは枠が横長（幅が高さの1.6倍以上）なら横 */
 function barDir(e,r){const d=st.tBarDir||'auto';const hz=d==='right'||(d==='auto'&&r.width>=r.height*1.6);e.bar.classList.toggle('hz',hz);}
 function setBar(e,f){f=(Math.max(0,Math.min(1,f))*100)+'%';
  if(e.bar.classList.contains('hz')){e.bar.style.width=f;e.bar.style.height='100%';}else{e.bar.style.height=f;e.bar.style.width='';}}
+const kSec=()=>(+st.tH||0)*3600+(+st.tM||0)*60+(+st.tS||0);
+function kAdj(pos,dir){
+ if(tm.running)return;
+ const t=kSec(),h=Math.floor(t/3600),m=Math.floor(t%3600/60),sc2=t%60;
+ const d=[Math.floor(h/10)%10,h%10,Math.floor(m/10),m%10,Math.floor(sc2/10),sc2%10],lim=[9,9,5,9,5,9];
+ d[pos]=(d[pos]+dir+lim[pos]+1)%(lim[pos]+1);   /* 各桁はその桁の中で回る（0の下は9、分・秒の十の位は5） */
+ st.tH=d[0]*10+d[1];st.tM=d[2]*10+d[3];st.tS=d[4]*10+d[5];
+ tm.left=null;tm.up=false;tm.lastSec=null;save();tRender();}
+function kLayoutHits(e){
+ const h=e.hits;h.innerHTML='';const pr=e.pn.getBoundingClientRect(),cells=[...e.tv.querySelectorAll(':scope > .tc')];
+ const nr=e.nm.getBoundingClientRect(),kr=e.kb.getBoundingClientRect(),dr=e.dg.getBoundingClientRect();
+ const top=nr.bottom-pr.top,bot=kr.top-pr.top,mid=(dr.top+dr.bottom)/2-pr.top;
+ /* 左右は隣の桁との間（コロン部分）の中央まで広げ、両端の桁は枠の端まで */
+ const rs=cells.map(c=>c.getBoundingClientRect());
+ cells.forEach((c,k)=>{const r=rs[k];
+  const L=k===0?pr.left:(rs[k-1].right+r.left)/2,R=k===cells.length-1?pr.right:(r.right+rs[k+1].left)/2;
+  [[top,mid,1],[mid,bot,-1]].forEach(([y0,y1,dir])=>{const z=document.createElement('div');z.className='khit';
+   z.style.cssText=`left:${L-pr.left}px;width:${R-L}px;top:${y0}px;height:${y1-y0}px`;
+   z.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();z.classList.add('flash');setTimeout(()=>z.classList.remove('flash'),120);kAdj(k,dir);});
+   h.append(z);});});}
 function layoutTimer(){
  if(st.tType==='clock')return ckLayout();
  const e=tm.el;if(!e)return;const r=e.pn.getBoundingClientRect();if(!r.width)return;
+ if(e.kb){const bh=Math.max(44,Math.min(r.height*0.16,110));e.kb.style.height=bh+'px';e.go.style.fontSize=Math.min(bh*0.42,r.width*0.07)+'px';}
  barDir(e,r);
  const nh=nameH(r.height);e.nm.style.height=nh+'px';e.nm.style.fontSize=(nh*0.58)+'px';e.nmBase=e.nm.style.fontSize;e.sttW=null;
  e.dg.style.fontSize='100px';tplLen=0;setTv(e.tv,tFull(),true);
  const w=e.tv.getBoundingClientRect().width||1;const s=sc();
- e.dg.style.fontSize=Math.max(10,Math.min((r.height-nh)*0.8,r.width*0.94*100/w)*s)+'px';
+ const kbh=e.kb?e.kb.getBoundingClientRect().height:0;
+ e.dg.style.fontSize=Math.max(10,Math.min((r.height-nh-kbh)*0.8,r.width*0.94*100/w)*s)+'px';
  tRender();
+ if(e.hits)kLayoutHits(e);
 }
 function tRender(){
  if(st.tType==='clock')return ckRender();
  const e=tm.el;if(!e||st.mode!=='timer')return;
  const left=tLeft();setTv(e.tv,left);
- if(st.tBar)setBar(e,left/tFull());
- setStt(e,tm.up?'時間切れ':tm.running?'':(tm.left==null?'▶ タップでスタート':'一時停止中'));
+ e.dg.classList.toggle('warn',tm.running&&left>0&&left<=(+st.tWarn||0)*1000);
+ if(st.tBar)setBar(e,left/(st.tType==='kitchen'?Math.max(1000,kSec()*1000):tFull()));
+ if(e.go){e.go.textContent=tm.up?'RESTART':tm.running?'STOP':'START';e.go.classList.toggle('stop',tm.running);e.go.disabled=!tm.running&&!tm.up&&kSec()<=0;}
+ setStt(e,tm.up?'時間切れ':tm.running?'':(tm.left==null?(e.go?'':'▶ タップでスタート'):'一時停止中'));
  e.pn.classList.toggle('timeup',tm.up);
  document.getElementById('playBtn').textContent=tm.running?'⏸':'▶';
 }
@@ -825,6 +871,7 @@ function ckLayout(){
 function ckRender(){
  if(st.mode!=='timer'||st.tType!=='clock')return;
  ck.els.forEach((e,i)=>{const left=ckLeft(i);setTv(e.tv,left);
+  e.dg.classList.toggle('warn',ck.running&&i===ck.idx&&left>0&&left<=(+st.tWarn||0)*1000);
   if(st.tBar)setBar(e,left/tFull());
   setStt(e,ck.flag[i]?'時間切れ':(i===ck.idx&&!ck.running)?(ck.started?'一時停止中':'▶ タップでスタート'):'');
   e.pn.classList.toggle('timeup',false);});
