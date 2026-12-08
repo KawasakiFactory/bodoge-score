@@ -134,6 +134,9 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 .ckr{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;z-index:3;pointer-events:none;font-weight:800;color:#fff;line-height:1;
  text-shadow:0 0 .06em #000,0 0 .15em rgba(0,0,0,.8),0 .04em .25em rgba(0,0,0,.6)}
 .ckr.win{color:#ffd54a}
+.ckr span{white-space:nowrap}
+.ckr.two span{display:block;line-height:1.05}
+.ckr{width:max-content;max-width:none;margin:0 auto;left:50%!important;right:auto!important;transform:translate(-50%,-50%)!important;letter-spacing:.02em}
 .ckf{position:absolute;left:0;right:0;text-align:center;z-index:3;pointer-events:none;font-weight:800;white-space:nowrap;
  text-shadow:0 0 .06em rgba(0,0,0,.9),0 0 .15em rgba(0,0,0,.7),0 .03em .2em rgba(0,0,0,.5);animation:ckfloat 1s cubic-bezier(.12,.75,.3,1) forwards}
 @keyframes ckfloat{0%{transform:translateY(0);opacity:1}60%{opacity:1}100%{transform:translateY(-1.2em);opacity:0}}
@@ -826,6 +829,7 @@ function ckTick(){
   buzzer();ckBuild();return;}
  if(sec!==ck.lastSec){if(sec<=(+st.tWarn||0)&&ck.lastSec!==null)beep(660,0.12);ck.lastSec=sec;}
  ckRender();}
+const ordinal=n=>n+((n%100>=11&&n%100<=13)?'th':['th','st','nd','rd'][n%10]||'th');
 function ckBuild(){
  ckEnsure();board.innerHTML='';board.style.gap='14px';ck.els=[];
  const t=theme();
@@ -854,7 +858,8 @@ function ckBuild(){
    /* 時間切れの✖（対角線の図形）と順位 */
    const x=document.createElementNS('http://www.w3.org/2000/svg','svg');x.setAttribute('class','ckx');x.setAttribute('preserveAspectRatio','none');x.setAttribute('viewBox','0 0 100 100');
    if(flag)x.innerHTML='<line x1="4" y1="4" x2="96" y2="96"/><line x1="96" y1="4" x2="4" y2="96"/>';
-   const rk=document.createElement('div');rk.className='ckr'+(flag?'':' win');rk.textContent=ck.rank[i]+'位';rk.style.fontFamily=nameFontStack();
+   const rk=document.createElement('div');rk.className='ckr'+(flag?'':' win');/* 時間切れの人は「TIME OUT 1st」のように時間切れになった順番、最後に残った人は WINNER */
+   if(flag){const o=st.players.length-ck.rank[i]+1;rk.innerHTML='<span>TIME OUT</span> <span>'+ordinal(o)+'</span>';}else rk.innerHTML='<span>WINNER</span>';rk.style.fontFamily=nameFontStack();
    pn.append(x,rk);
   }
   ck.els.push({pn,nm,stt,dg,tv,bar});
@@ -867,7 +872,12 @@ function ckLayout(){
  const g=calcGrid();board.style.gridTemplateColumns=`repeat(${g.c},1fr)`;board.style.gridTemplateRows=`repeat(${g.r},1fr)`;
  ck.els.forEach(e=>{const r=e.pn.getBoundingClientRect();if(!r.width)return;
   barDir(e,r);
-  const rk=e.pn.querySelector('.ckr');if(rk)rk.style.fontSize=Math.min(r.height*0.42,r.width*0.3)+'px';
+  const rk=e.pn.querySelector('.ckr');
+  if(rk){/* 1行で表示し、枠が狭くて小さくなりすぎる時だけ TIME OUT の後で改行 */
+   rk.classList.remove('two');rk.style.fontSize='100px';const w1=rk.scrollWidth||1;
+   rk.classList.add('two');const w2=rk.scrollWidth||1;
+   const f1=Math.min(r.height*0.32,r.width*0.9*100/w1),f2=Math.min(r.height*0.62/2.1,r.width*0.9*100/w2);
+   rk.classList.toggle('two',f1<r.height*0.14&&f2>f1);  /* 基本は1行、1行だと小さくなりすぎる狭い枠では改行 */rk.style.fontSize=Math.max(8,rk.classList.contains('two')?f2:f1)+'px';}
   const lx=e.pn.querySelectorAll('.ckx line');lx.forEach(l=>l.style.strokeWidth=Math.max(6,Math.min(r.width,r.height)*0.05));
   const nh=nameH(r.height);e.nm.style.height=nh+'px';e.nm.style.fontSize=(nh*0.58)+'px';e.nmBase=e.nm.style.fontSize;e.sttW=null;
   e.dg.style.fontSize='100px';tplLen=0;setTv(e.tv,Math.max(tFull(),ck.t.reduce((a,b)=>Math.max(a,b),0)),true);const w=e.tv.getBoundingClientRect().width||1;
@@ -879,7 +889,7 @@ function ckRender(){
  ck.els.forEach((e,i)=>{const left=ckLeft(i);setTv(e.tv,left);
   e.dg.classList.toggle('warn',ck.running&&i===ck.idx&&left>0&&left<=(+st.tWarn||0)*1000);
   if(st.tBar)setBar(e,left/tFull());
-  setStt(e,ck.flag[i]?'時間切れ':(i===ck.idx&&!ck.running)?(ck.started?'一時停止中':'▶ タップでスタート'):'');
+  setStt(e,ck.flag[i]?'':(i===ck.idx&&!ck.running)?(ck.started?'一時停止中':'▶ タップでスタート'):'');
   e.pn.classList.toggle('timeup',false);});
  document.getElementById('playBtn').textContent=ck.running?'⏸':'▶';
 }
