@@ -108,6 +108,9 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 .tpanel.ckp.act{z-index:2}
 .tpanel .tbar{position:absolute;left:0;right:0;bottom:0;height:100%;z-index:0;pointer-events:none}
 /* バーの境目：プレイヤーカラーの光沢の線（周りに白い光彩） */
+.tpanel .tbar.hz{left:0;right:auto;top:0;bottom:0;width:100%}
+.tpanel .tbar.hz::before{left:auto;right:-2px;top:0;bottom:0;width:5px;height:auto;
+ background:linear-gradient(to right,color-mix(in srgb,var(--bc,#ff2020) 45%,#fff) 0%,var(--bc,#ff2020) 50%,color-mix(in srgb,var(--bc,#ff2020) 70%,#000) 100%)}
 .tpanel.barblk .name{color:#fff!important;text-shadow:0 0 .1em #000,0 0 .25em rgba(0,0,0,.7)}
 .tpanel .tbar::before{content:"";position:absolute;left:0;right:0;top:-2px;height:5px;border-radius:2px;
  background:linear-gradient(to bottom,color-mix(in srgb,var(--bc,#ff2020) 45%,#fff) 0%,var(--bc,#ff2020) 50%,color-mix(in srgb,var(--bc,#ff2020) 70%,#000) 100%);
@@ -214,7 +217,7 @@ const FONTS=[
 ];
 const defPlayer=i=>({name:'プレイヤー'+(i+1),color:PALETTE[i%PALETTE.length],score:0,rounds:[]});
 let st={digits:3,font:2,customFont:'',bold:true,lines:true,neg:true,scale:100,rows:null,cols:null,
-  mode:'total',rounds:3,rdigits:2,subPct:30,totW:30,theme:'color',bigSub:false,tType:'turn',tH:0,tM:0,tS:30,tRotate:true,tSound:true,tWarn:3,tCenti:false,tBar:false,tFischer:false,tInc:5,tCsPct:50,turnIdx:0,bigDelta:false,nameFont:'',nameScale:100,negRed:false,subStyle:'num',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
+  mode:'total',rounds:3,rdigits:2,subPct:30,totW:30,theme:'color',bigSub:false,tType:'turn',tH:0,tM:0,tS:30,tRotate:true,tSound:true,tWarn:3,tCenti:false,tBar:false,tFischer:false,tInc:5,tBarDir:'auto',tCsPct:50,turnIdx:0,bigDelta:false,nameFont:'',nameScale:100,negRed:false,subStyle:'num',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.invert&&!s.theme)s.theme='white';if(s&&Array.isArray(s.players)){/* 保存データの版ごとのフォント番号の移行（古い版のときだけ1回だけ行う）。
    v4の版には読み込むたびに番号がずれる不具合があったので、v4で保存されたフォントは初期フォントに戻す */
  const v=+s.v||1;
@@ -682,9 +685,14 @@ function buildTimer(){
  pn.addEventListener('pointerdown',e=>{e.preventDefault();tTap();});
  layoutTimer();tRender();
 }
+/* 残り時間バーの向き：上から減る（縦）／右から減る（横）。自動のときは枠が横長（幅が高さの1.6倍以上）なら横 */
+function barDir(e,r){const d=st.tBarDir||'auto';const hz=d==='right'||(d==='auto'&&r.width>=r.height*1.6);e.bar.classList.toggle('hz',hz);}
+function setBar(e,f){f=(Math.max(0,Math.min(1,f))*100)+'%';
+ if(e.bar.classList.contains('hz')){e.bar.style.width=f;e.bar.style.height='100%';}else{e.bar.style.height=f;e.bar.style.width='';}}
 function layoutTimer(){
  if(st.tType==='clock')return ckLayout();
  const e=tm.el;if(!e)return;const r=e.pn.getBoundingClientRect();if(!r.width)return;
+ barDir(e,r);
  const nh=nameH(r.height);e.nm.style.height=nh+'px';e.nm.style.fontSize=(nh*0.58)+'px';e.nmBase=e.nm.style.fontSize;e.sttW=null;
  e.dg.style.fontSize='100px';tplLen=0;setTv(e.tv,tFull(),true);
  const w=e.tv.getBoundingClientRect().width||1;const s=sc();
@@ -695,7 +703,7 @@ function tRender(){
  if(st.tType==='clock')return ckRender();
  const e=tm.el;if(!e||st.mode!=='timer')return;
  const left=tLeft();setTv(e.tv,left);
- if(st.tBar)e.bar.style.height=(Math.max(0,Math.min(1,left/tFull()))*100)+'%';
+ if(st.tBar)setBar(e,left/tFull());
  setStt(e,tm.up?'時間切れ':tm.running?'':(tm.left==null?'▶ タップでスタート':'一時停止中'));
  e.pn.classList.toggle('timeup',tm.up);
  document.getElementById('playBtn').textContent=tm.running?'⏸':'▶';
@@ -806,6 +814,7 @@ function ckLayout(){
  if(!ck.els.length)return;
  const g=calcGrid();board.style.gridTemplateColumns=`repeat(${g.c},1fr)`;board.style.gridTemplateRows=`repeat(${g.r},1fr)`;
  ck.els.forEach(e=>{const r=e.pn.getBoundingClientRect();if(!r.width)return;
+  barDir(e,r);
   const rk=e.pn.querySelector('.ckr');if(rk)rk.style.fontSize=Math.min(r.height*0.42,r.width*0.3)+'px';
   const lx=e.pn.querySelectorAll('.ckx line');lx.forEach(l=>l.style.strokeWidth=Math.max(6,Math.min(r.width,r.height)*0.05));
   const nh=nameH(r.height);e.nm.style.height=nh+'px';e.nm.style.fontSize=(nh*0.58)+'px';e.nmBase=e.nm.style.fontSize;e.sttW=null;
@@ -816,7 +825,7 @@ function ckLayout(){
 function ckRender(){
  if(st.mode!=='timer'||st.tType!=='clock')return;
  ck.els.forEach((e,i)=>{const left=ckLeft(i);setTv(e.tv,left);
-  if(st.tBar)e.bar.style.height=(Math.max(0,Math.min(1,left/tFull()))*100)+'%';
+  if(st.tBar)setBar(e,left/tFull());
   setStt(e,ck.flag[i]?'時間切れ':(i===ck.idx&&!ck.running)?(ck.started?'一時停止中':'▶ タップでスタート'):'');
   e.pn.classList.toggle('timeup',false);});
  document.getElementById('playBtn').textContent=ck.running?'⏸':'▶';
@@ -872,6 +881,7 @@ function drawSettings(){
   <label style="color:#eee;min-width:0"><input type="checkbox" id="sTSnd"${st.tSound?' checked':''}> 音を鳴らす</label>
   <label style="color:#eee;min-width:0"><input type="checkbox" id="sTCen"${st.tCenti?' checked':''}> 百分の一秒まで表示</label>
   <label style="color:#eee;min-width:0"><input type="checkbox" id="sTBar"${st.tBar?' checked':''}> 残り時間のバーを表示</label></div>
+ <div class="row"><label>バーの減り方</label><select id="sTBarDir"><option value="auto"${(st.tBarDir||'auto')==='auto'?' selected':''}>自動（枠の形に合わせる）</option><option value="top"${st.tBarDir==='top'?' selected':''}>上から減る</option><option value="right"${st.tBarDir==='right'?' selected':''}>右から減る</option></select></div>
  <div class="row"><label>持ち時間</label><label style="color:#eee;min-width:0"><input type="checkbox" id="sTFis"${st.tFischer?' checked':''}> フィッシャールール（手番を終えるたびに加算）</label>
   <input type="number" inputmode="numeric" id="sTInc" min="0" max="600" value="${st.tInc??5}" style="width:70px">秒</div>
  <div class="row"><label>1秒未満の大きさ</label><input type="range" id="sTCs" min="20" max="100" step="5" value="${st.tCsPct||50}" style="flex:1;min-width:160px"><b id="sTCsV" style="min-width:48px;text-align:right">${st.tCsPct||50}%</b></div>
@@ -933,6 +943,7 @@ function drawSettings(){
  box.querySelector('#sTFis').onchange=e=>{st.tFischer=e.target.checked;save();};
  box.querySelector('#sTInc').onchange=e=>{const v=Math.max(0,Math.min(600,parseInt(e.target.value,10)||0));e.target.value=v;st.tInc=v;save();};
  box.querySelector('#sTCs').oninput=e=>{st.tCsPct=+e.target.value;box.querySelector('#sTCsV').textContent=st.tCsPct+'%';save();if(st.mode==='timer')layout();};
+ box.querySelector('#sTBarDir').onchange=e=>{st.tBarDir=e.target.value;save();if(st.mode==='timer')layout();};
  box.querySelector('#sTCen').onchange=e=>{st.tCenti=e.target.checked;save();tReset();};
  box.querySelector('#sTBar').onchange=e=>{st.tBar=e.target.checked;save();tReset();};
  box.querySelector('#sTWarn').onchange=e=>{const v=Math.max(0,Math.min(60,parseInt(e.target.value,10)||0));e.target.value=v;st.tWarn=v;save();};
