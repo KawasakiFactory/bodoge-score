@@ -103,10 +103,11 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 .tpanel.ckp{grid-column:auto;grid-row:auto;transition:opacity .2s}
 .tpanel.ckp.act{z-index:2}
 .tpanel .tbar{position:absolute;left:0;right:0;bottom:0;height:100%;z-index:0;pointer-events:none}
-/* バーの境目：全色共通の赤い光沢の線（周りに白い光彩をつけて赤背景でも目立つように） */
-.tpanel .tbar::before{content:"";position:absolute;left:0;right:0;top:-2px;height:4px;border-radius:2px;
- background:linear-gradient(to bottom,#ff9a9a 0%,#ff2020 45%,#c40000 100%);
- box-shadow:0 0 4px 1px rgba(255,40,40,.95),0 0 10px 3px rgba(255,255,255,.85),0 0 22px 6px rgba(255,255,255,.35)}
+/* バーの境目：プレイヤーカラーの光沢の線（周りに白い光彩） */
+.tpanel.barblk .name{color:#fff!important;text-shadow:0 0 .1em #000,0 0 .25em rgba(0,0,0,.7)}
+.tpanel .tbar::before{content:"";position:absolute;left:0;right:0;top:-2px;height:5px;border-radius:2px;
+ background:linear-gradient(to bottom,color-mix(in srgb,var(--bc,#ff2020) 45%,#fff) 0%,var(--bc,#ff2020) 50%,color-mix(in srgb,var(--bc,#ff2020) 70%,#000) 100%);
+ box-shadow:0 0 4px 1px var(--bc,#ff2020),0 0 10px 3px rgba(255,255,255,.85),0 0 22px 6px rgba(255,255,255,.35)}
 .tpanel .name,.tpanel .tdig{position:relative;z-index:1}
 .tpanel .tc{display:inline-block;text-align:center}
 .tpanel .tp{display:inline-block}
@@ -648,7 +649,10 @@ function buildTimer(){
  const tv=document.createElement('span');dg.append(tv);
  /* 残り時間バー：残りの割合に合わせて上から下へ下がっていく */
  const bar=document.createElement('div');bar.className='tbar';bar.style.display=st.tBar?'':'none';
- const t2=theme();bar.style.background=t2==='color'?'rgba(255,255,255,.2)':t2==='white'?hexA(p.color,.42):hexA(th.num,.45);
+ const t2=theme();bar.style.background=t2==='color'?p.color:t2==='white'?hexA(p.color,.42):hexA(th.num,.45);
+ /* プレイヤーカラー背景でバー表示：残り時間の部分がプレイヤーカラー、経過した部分は真っ黒 */
+ if(t2==='color'&&st.tBar){pn.style.background='#000';pn.classList.add('barblk');}
+ bar.style.setProperty('--bc',p.color);
  pn.append(bar,nm,dg);board.append(pn);
  tm.el={pn,nm,stt,dg,tv,bar};
  pn.addEventListener('pointerdown',e=>{e.preventDefault();tTap();});
@@ -756,7 +760,9 @@ function ckBuild(){
   dg.style.color=act?th.num:(t==='color'?hexA(onBlack(p.color),.75):th.num);
   const tv=document.createElement('span');dg.append(tv);
   const bar=document.createElement('div');bar.className='tbar';bar.style.display=st.tBar?'':'none';
-  bar.style.background=act&&t==='color'?'rgba(255,255,255,.2)':hexA(t==='black'||t==='color'?onBlack(p.color):p.color,act?.42:.2);
+  if(act&&t==='color'&&st.tBar){pn.style.background='#000';pn.classList.add('barblk');}
+  bar.style.setProperty('--bc',t==='white'?p.color:onBlack(p.color));
+  bar.style.background=act&&t==='color'?p.color:hexA(t==='black'||t==='color'?onBlack(p.color):p.color,act?.42:.2);
   pn.append(bar,nm,dg);board.append(pn);
   if(ck.rank[i]){
    /* 時間切れの✖（対角線の図形）と順位 */
