@@ -92,9 +92,7 @@ body.inv #ctrl .mode button.on{background:rgba(0,0,0,.16)}
 body.inv #ctrl #resetBtn.armed{color:#fff}
 /* 増減の大きな表示（画面中央の半透明の帯） */
 #bigd{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);z-index:15;pointer-events:none;opacity:0}
-/* 中央の増減表示：フィッシャールールの加算表示と同じく、だんだん減速しながら上がって消える（名前横の増減表示と同じ1.6秒） */
-#bigd.show{animation:bigfloat 1.6s cubic-bezier(.12,.75,.3,1) forwards}
-@keyframes bigfloat{0%{transform:translateY(-50%);opacity:1}65%{opacity:1}100%{transform:translateY(calc(-50% - 9vh));opacity:0}}
+/* 中央の増減表示：だんだん減速しながら上がって消える（動きはbigShowでつける） */
 #bigd .band{display:flex;align-items:center;justify-content:center;gap:.4em;padding:.75em .4em;white-space:nowrap;overflow:hidden;line-height:1.1}
 #bigd .bn{font-weight:800}
 #bigd .bv{line-height:1;font-variant-numeric:tabular-nums lining-nums;text-shadow:0 0 .03em rgba(0,0,0,.55),0 .02em .09em rgba(0,0,0,.5),0 0 .18em rgba(0,0,0,.25)}
@@ -441,6 +439,8 @@ function lum(hex){const [r,g,b]=rgb(hex).map(x=>x/255);const L=x=>x<=.03928?x/12
 function bigShow(i,d,label,key){
  if(!st.bigDelta||!d)return;const p=st.players[i];if(!p)return;
  if(bigKey===key&&bigd.classList.contains('show'))bigAcc+=d;else{bigKey=key;bigAcc=d;}
+ /* 表示中に続けて押された時は、今の高さを覚えておき、そこから動きを続ける（下に戻さない） */
+ let curY=0;if(bigd.classList.contains('show')){try{curY=new DOMMatrix(getComputedStyle(bigd).transform).m42+bigd.offsetHeight/2;}catch(e){}}
  const t=theme(),th=themeOf(p),[cr,cg,cb]=rgb(p.color);
  /* 帯：通常はプレイヤーカラーの半透明＋白文字、色反転時は白の半透明＋プレイヤーカラー文字 */
  /* 上端・下端は外側に向かって透明になるグラデーション */
@@ -458,9 +458,14 @@ function bigShow(i,d,label,key){
  const nw=bigN.getBoundingClientRect().width,vw=bigV.getBoundingClientRect().width,gp=col?0:nf*0.4;
  const need=(col?Math.max(nw,vw):nw+vw+gp)+nf*0.8;
  if(need>W*0.96){const k=W*0.96/need;bigV.style.fontSize=vf*k+'px';bigN.style.fontSize=nf*k+'px';bigBand.style.fontSize=nf*k+'px';}
- /* 押すたびにアニメーションを最初からやり直す（合算した値で） */
- bigd.classList.remove('show');void bigd.offsetWidth;bigd.classList.add('show');
- clearTimeout(bigTimer);bigTimer=setTimeout(()=>{bigd.classList.remove('show');bigKey=null;},DELTA_MS);
+ /* 位置は今の高さから最上点へ減速しながら上がり、不透明度は押すたびに戻して、最後の入力から1.6秒で消える */
+ const endY=-innerHeight*0.09;
+ (bigd._anims||[]).forEach(a=>a.cancel());
+ try{bigd._anims=[
+  bigd.animate([{transform:`translateY(calc(-50% + ${curY}px))`},{transform:`translateY(calc(-50% + ${Math.min(curY,endY)}px))`}],{duration:DELTA_MS,easing:'cubic-bezier(.12,.75,.3,1)',fill:'forwards'}),
+  bigd.animate([{opacity:1},{opacity:1,offset:.65},{opacity:0}],{duration:DELTA_MS,fill:'forwards'})];}catch(e){}
+ bigd.classList.add('show');
+ clearTimeout(bigTimer);bigTimer=setTimeout(()=>{bigd.classList.remove('show');(bigd._anims||[]).forEach(a=>a.cancel());bigd._anims=[];bigKey=null;},DELTA_MS);
 }
 const DELTA_MS=1600;  /* 名前横の増減表示と中央の増減表示は同じ時間で同時に消える */
 function showDelta(i,d){
