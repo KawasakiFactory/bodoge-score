@@ -91,8 +91,10 @@ body.inv #ctrl>button:not(.armed),body.inv #ctrl .mode{background:rgba(0,0,0,.07
 body.inv #ctrl .mode button.on{background:rgba(0,0,0,.16)}
 body.inv #ctrl #resetBtn.armed{color:#fff}
 /* 増減の大きな表示（画面中央の半透明の帯） */
-#bigd{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);z-index:15;pointer-events:none;opacity:0;transition:opacity .45s}
-#bigd.show{opacity:1;transition:none}
+#bigd{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);z-index:15;pointer-events:none;opacity:0}
+/* 中央の増減表示：フィッシャールールの加算表示と同じく、だんだん減速しながら上がって消える（名前横の増減表示と同じ1.6秒） */
+#bigd.show{animation:bigfloat 1.6s cubic-bezier(.12,.75,.3,1) forwards}
+@keyframes bigfloat{0%{transform:translateY(-50%);opacity:1}65%{opacity:1}100%{transform:translateY(calc(-50% - 9vh));opacity:0}}
 #bigd .band{display:flex;align-items:center;justify-content:center;gap:.4em;padding:.75em .4em;white-space:nowrap;overflow:hidden;line-height:1.1}
 #bigd .bn{font-weight:800}
 #bigd .bv{line-height:1;font-variant-numeric:tabular-nums lining-nums;text-shadow:0 0 .03em rgba(0,0,0,.55),0 .02em .09em rgba(0,0,0,.5),0 0 .18em rgba(0,0,0,.25)}
@@ -456,13 +458,16 @@ function bigShow(i,d,label,key){
  const nw=bigN.getBoundingClientRect().width,vw=bigV.getBoundingClientRect().width,gp=col?0:nf*0.4;
  const need=(col?Math.max(nw,vw):nw+vw+gp)+nf*0.8;
  if(need>W*0.96){const k=W*0.96/need;bigV.style.fontSize=vf*k+'px';bigN.style.fontSize=nf*k+'px';bigBand.style.fontSize=nf*k+'px';}
- bigd.classList.add('show');clearTimeout(bigTimer);bigTimer=setTimeout(()=>{bigd.classList.remove('show');bigKey=null;},1600);
+ /* 押すたびにアニメーションを最初からやり直す（合算した値で） */
+ bigd.classList.remove('show');void bigd.offsetWidth;bigd.classList.add('show');
+ clearTimeout(bigTimer);bigTimer=setTimeout(()=>{bigd.classList.remove('show');bigKey=null;},DELTA_MS);
 }
+const DELTA_MS=1600;  /* 名前横の増減表示と中央の増減表示は同じ時間で同時に消える */
 function showDelta(i,d){
  const e=els[i];e.acc+=d;
  e.dl.textContent=(e.acc>0?'+':e.acc<0?'−':'±')+Math.abs(e.acc);
  e.dl.classList.add('show');clearTimeout(e.timer);
- e.timer=setTimeout(()=>{e.dl.classList.remove('show');e.acc=0;},1600);
+ e.timer=setTimeout(()=>{e.dl.classList.remove('show');e.acc=0;},DELTA_MS);
 }
 
 /* ===== ラウンド合計モード ===== */
