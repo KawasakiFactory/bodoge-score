@@ -438,9 +438,9 @@ let bigKey=null,bigAcc=0,bigTimer=null;
 function lum(hex){const [r,g,b]=rgb(hex).map(x=>x/255);const L=x=>x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4);return .2126*L(r)+.7152*L(g)+.0722*L(b);}
 function bigShow(i,d,label,key){
  if(!st.bigDelta||!d)return;const p=st.players[i];if(!p)return;
- if(bigKey===key&&bigd.classList.contains('show'))bigAcc+=d;else{bigKey=key;bigAcc=d;}
  /* 表示中に続けて押された時は、今の高さを覚えておき、そこから動きを続ける（下に戻さない） */
- let curY=0;if(bigd.classList.contains('show')){try{curY=new DOMMatrix(getComputedStyle(bigd).transform).m42+bigd.offsetHeight/2;}catch(e){}}
+ let curY=0;if(bigd.classList.contains('show')&&bigKey===key){try{  /* 別のプレイヤー（別の欄）を操作した時は中央からやり直す */curY=new DOMMatrix(getComputedStyle(bigd).transform).m42+bigd.offsetHeight/2;}catch(e){}}
+ if(bigKey===key&&bigd.classList.contains('show'))bigAcc+=d;else{bigKey=key;bigAcc=d;}
  const t=theme(),th=themeOf(p),[cr,cg,cb]=rgb(p.color);
  /* 帯：通常はプレイヤーカラーの半透明＋白文字、色反転時は白の半透明＋プレイヤーカラー文字 */
  /* 上端・下端は外側に向かって透明になるグラデーション */
