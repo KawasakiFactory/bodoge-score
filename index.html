@@ -337,7 +337,7 @@ function flash(el){el.classList.add('flash');setTimeout(()=>el.classList.remove(
 function build(){
  if(!['total','round','sub','timer'].includes(st.mode))st.mode='total';
  document.getElementById('playBtn').style.display=st.mode==='timer'?'':'none';
- board.innerHTML='';els=[];rEls=null;board.onpointerdown=null;
+ board.innerHTML='';els=[];rEls=null;board.onpointerdown=null;board.style.paddingTop='';
  board.style.fontFamily=fontStack();
  board.style.fontWeight=st.bold?'700':'400';
  board.classList.toggle('lines',!!st.lines);
@@ -852,6 +852,8 @@ function ckTick(){
 const ordinal=n=>n+((n%100>=11&&n%100<=13)?'th':['th','st','nd','rd'][n%10]||'th');
 function ckBuild(){
  ckEnsure();board.innerHTML='';board.style.gap='14px';ck.els=[];
+ /* 手番の枠の白い縁と光が上部バーに隠れないよう、上に少し余白を取る */
+ board.style.paddingTop='10px';
  const t=theme();
  st.players.forEach((p,i)=>{
   const act=i===ck.idx,th=themeOf(p),flag=ck.flag[i];
