@@ -155,6 +155,9 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 @media (max-width:760px){#ctrl .mode button{padding:0 7px;font-size:12px}#ctrl{gap:4px}#ctrl button{width:36px}}
 #ctrl .ls{display:none}
 @media (max-width:560px){#ctrl .lf{display:none}#ctrl .ls{display:inline}#ctrl{left:6px;right:6px;justify-content:flex-end}#ctrl .mode{flex:1 1 auto;min-width:0}#ctrl .mode button{flex:1 1 auto;padding:0 3px;font-size:11px;letter-spacing:-.03em;white-space:nowrap}#ctrl>button{flex:0 0 34px;width:34px}}
+.box .advt{border-bottom:0;padding:4px 0}
+.box .advb{background:none;color:#7fb2ff;padding:6px 2px;font-size:14px}
+.box .advg{border-left:2px solid #34506f;padding-left:10px;margin-left:2px}
 .box .sec{margin-top:16px;color:#7fb2ff;font-size:13px;font-weight:700}
 .box .rng{color:#888;font-size:13px}
 /* settings */
@@ -242,6 +245,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.invert&&!s.theme)s.the
  if(typeof s.font==='number'){if(v<2)s.font+=2;if(v<3&&s.font>=2)s.font+=8;if(v<4&&s.font===29)s.font=33;if(v===4)s.font=2;}
  st=Object.assign(st,s);}}catch(e){}
 st.v=5;
+st.neg=true;  /* マイナス得点は常に許可（設定項目は廃止） */
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const undo=[];
 const board=document.getElementById('board');
@@ -940,6 +944,9 @@ document.getElementById('setBtn').addEventListener('click',()=>{drawSettings();s
 sheet.addEventListener('pointerdown',e=>{if(e.target===sheet)close();});
 function close(){sheet.classList.remove('open');build();}
 let resetArm=false;
+/* 設定画面の「詳細設定」：普段は折りたたみ、🔽で開く（開閉はアプリを開いている間だけ覚える） */
+const advOpen={round:false,sub:false,timer:false,disp:false};
+const advBtn=k=>`<div class="row advt"><button class="advb" data-adv="${k}">詳細設定 ${advOpen[k]?'🔼':'🔽'}</button></div>`;
 function drawSettings(){
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const g=calcGrid();if(st.mode!=='round')grid=g;
@@ -955,18 +962,26 @@ function drawSettings(){
  <div class="sec">ラウンド合計モード</div>
  <div class="row"><label>ラウンド数</label>${step('nm',st.rounds,'np')}</div>
  <div class="row"><label>1ラウンドの桁数</label>${step('qm',st.rdigits,'qp')}<span class="rng">範囲 ${rr.min} 〜 ${rr.max}</span></div>
+ ${advBtn('round')}
+ <div class="advg" data-g="round"${advOpen.round?'':' style="display:none"'}>
  <div class="row"><label>合計欄の幅</label><input type="range" id="sTotW" min="10" max="60" step="5" value="${st.totW||30}" style="flex:1;min-width:160px"><b id="sTotWV" style="min-width:48px;text-align:right">${st.totW||30}%</b></div>
+ </div>
  <div class="sec">サブポイントモード</div>
- <div class="row"><label>サブポイントの大きさ</label><input type="range" id="sSub" min="10" max="60" step="5" value="${st.subPct||30}" style="flex:1;min-width:160px"><b id="sSubV" style="min-width:48px;text-align:right">${st.subPct||30}%</b></div>
  <div class="row"><label>表示方法</label><select id="sSubStyle"><option value="num"${st.subStyle!=='emoji'?' selected':''}>数字</option><option value="emoji"${st.subStyle==='emoji'?' selected':''}>絵文字の数</option></select>
   ${st.subStyle==='emoji'?`<span style="color:#aaa;font-size:14px">絵文字を入力：</span><input type="text" id="sEmoji" value="${esc(st.subEmoji||'⭐')}" placeholder="⭐" style="flex:0 0 72px;min-width:0;width:72px;font-size:24px;text-align:center;padding:4px">
   <span class="emo" style="flex-basis:100%"><span style="color:#888;font-size:13px">候補：</span>${['⭐','❤️','❌','⭕️','💀','🪙','🍎','🔥','💎','🍺','⚠️','🏆'].map(x=>`<i data-em="${x}">${x}</i>`).join('')}</span>
   <span class="rng" style="flex-basis:100%">5個で[5]、10個で[10]の大きいアイコンにまとめて表示（例：16個 → [10]+[5]+1）</span>`:''}</div>
+ ${advBtn('sub')}
+ <div class="advg" data-g="sub"${advOpen.sub?'':' style="display:none"'}>
+ <div class="row"><label>サブポイントの大きさ</label><input type="range" id="sSub" min="10" max="60" step="5" value="${st.subPct||30}" style="flex:1;min-width:160px"><b id="sSubV" style="min-width:48px;text-align:right">${st.subPct||30}%</b></div>
+ </div>
  <div class="sec">タイマーモード</div>
- <div class="row"><label>種類（上部バーでも切替）</label><select id="sTType"><option value="turn"${st.tType!=='kitchen'?' selected':''}>手番タイマー（タップで時間が戻る）</option><option value="kitchen"${st.tType==='kitchen'?' selected':''}>キッチンタイマー</option><option value="clock"${st.tType==='clock'?' selected':''}>持ち時間（プレイヤーごと）</option></select></div>
  <div class="row"><label>時間</label><input type="number" inputmode="numeric" id="sTH" min="0" max="23" value="${st.tH||0}" style="width:70px">時間
   <input type="number" inputmode="numeric" id="sTM" min="0" max="59" value="${st.tM||0}" style="width:70px">分
   <input type="number" inputmode="numeric" id="sTS" min="0" max="59" value="${st.tS||0}" style="width:70px">秒</div>
+ <div class="row"><label>カウントダウン音</label>残り<input type="number" inputmode="numeric" id="sTWarn" min="0" max="60" value="${st.tWarn??3}" style="width:70px">秒から1秒ごと<span class="rng">（0で鳴らさない）</span></div>
+ ${advBtn('timer')}
+ <div class="advg" data-g="timer"${advOpen.timer?'':' style="display:none"'}>
  <div class="row"><label>オプション</label>
   <label style="color:#eee;min-width:0"><input type="checkbox" id="sTRot"${st.tRotate?' checked':''}> 手番タイマーでプレイヤーを順番に切り替える</label>
   <label style="color:#eee;min-width:0"><input type="checkbox" id="sTSnd"${st.tSound?' checked':''}> 音を鳴らす</label>
@@ -980,7 +995,7 @@ function drawSettings(){
   高さ<input type="range" id="sBzHz" min="80" max="500" step="5" value="${st.tBzHz||90}" style="width:120px"><b id="sBzHzV">${st.tBzHz||90}Hz</b>
   長さ<input type="range" id="sBzLen" min="0.4" max="2.5" step="0.1" value="${st.tBzLen||0.7}" style="width:100px"><b id="sBzLenV">${(+st.tBzLen||0.7).toFixed(1)}秒</b>
   <button id="sBzTest">試しに鳴らす</button></div>
- <div class="row"><label>カウントダウン音</label>残り<input type="number" inputmode="numeric" id="sTWarn" min="0" max="60" value="${st.tWarn??3}" style="width:70px">秒から1秒ごと<span class="rng">（0で鳴らさない）</span></div>
+ </div>
  <div class="sec">表示</div>
  <div class="row"><label>フォント</label><select id="sFont">${FONTS.map((f,k)=>(fontAvailable(f[1])||k==st.font)?`<option value="${k}"${k==st.font?' selected':''}>${f[0]}</option>`:'').join('')}</select>
   <select id="sBold"><option value="1"${st.bold?' selected':''}>太字</option><option value="0"${!st.bold?' selected':''}>標準</option></select>
@@ -988,11 +1003,13 @@ function drawSettings(){
   <div class="preview" id="sPrev">0123456789 プレイヤー</div></div>
  <div class="row"><label>名前のフォント</label><select id="sNameFont">${NAME_FONTS().map(f=>`<option value="${esc(f[0])}"${(st.nameFont||NAME_FONTS()[0][0])===f[0]?' selected':''}>${f[0]}</option>`).join('')}</select></div>
  <div class="row"><label>名前の大きさ</label><input type="range" id="sName" min="50" max="300" step="10" value="${st.nameScale||100}" style="flex:1;min-width:160px"><b id="sNameV" style="min-width:48px;text-align:right">${st.nameScale||100}%</b></div>
- <div class="row"><label>桁の間隔</label><select id="sGap"><option value="tight"${st.gap!=='wide'?' selected':''}>詰める（数字として読みやすい）</option><option value="wide"${st.gap==='wide'?' selected':''}>広げる（枠を桁数で等分）</option></select><span class="rng">タップできる範囲はどちらも等分のまま</span></div>
  <div class="row"><label>数字の大きさ</label><input type="range" id="sScale" min="30" max="100" step="5" value="${st.scale||100}" style="flex:1;min-width:160px"><b id="sScaleV" style="min-width:48px;text-align:right">${st.scale||100}%</b></div>
+ ${advBtn('disp')}
+ <div class="advg" data-g="disp"${advOpen.disp?'':' style="display:none"'}>
+ <div class="row"><label>桁の間隔</label><select id="sGap"><option value="tight"${st.gap!=='wide'?' selected':''}>詰める（数字として読みやすい）</option><option value="wide"${st.gap==='wide'?' selected':''}>広げる（枠を桁数で等分）</option></select><span class="rng">タップできる範囲はどちらも等分のまま</span></div>
+ <div class="row"><label>区切り線</label><label style="color:#eee;min-width:0"><input type="checkbox" id="sLines"${st.lines?' checked':''}> 区切り線</label></div>
+ </div>
  <div class="row"><label>その他</label>
-  <label style="color:#eee;min-width:0"><input type="checkbox" id="sLines"${st.lines?' checked':''}> 区切り線</label>
-  <label style="color:#eee;min-width:0"><input type="checkbox" id="sNeg"${st.neg?' checked':''}> マイナス得点を許可</label>
   <label style="color:#eee;min-width:0"><input type="checkbox" id="sNegRed"${st.negRed?' checked':''}> マイナスの数値は赤文字</label>
 
   <label style="color:#eee;min-width:0"><input type="checkbox" id="sBig"${st.bigDelta?' checked':''}> 増減を画面中央に大きく表示</label>
@@ -1004,6 +1021,8 @@ function drawSettings(){
   <div class="sw" style="margin:0 0 6px 54px">${PALETTE.map(c=>`<i data-pc="${i}" data-col="${c}" style="background:${c}"></i>`).join('')}</div>`).join('')}
  <div class="row" style="border:0;margin-top:8px"><button class="warn" id="sReset">${resetArm?'もう一度押すと0にします':(isR?'全ラウンドの得点を0にする':isS?'全員の得点とサブポイントを0にする':'全員の得点を0にする')}</button></div>
  <p class="note">数字の<b>上半分</b>をタップでその桁を＋、<b>下半分</b>で−（例：十の位の上＝+10）。右上で「合計／ラウンド／サブ」を切り替え。サブポイントは白い枠の左半分で−1、右半分で＋1、↶で直前の操作を取り消し。<br>ラウンド欄の色はプレイヤーカラーを白と50%で混ぜた色です。</p>`;
+ box.querySelectorAll('[data-adv]').forEach(b=>b.onclick=()=>{const k=b.dataset.adv;advOpen[k]=!advOpen[k];
+  const g=box.querySelector(`.advg[data-g="${k}"]`);if(g)g.style.display=advOpen[k]?'':'none';b.textContent='詳細設定 '+(advOpen[k]?'🔼':'🔽');});
  const prev=box.querySelector('#sPrev');prev.style.fontFamily=fontStack();prev.style.fontWeight=st.bold?'700':'400';
  box.querySelector('#sClose').onclick=close;
  box.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
@@ -1032,7 +1051,6 @@ function drawSettings(){
  box.querySelector('#sLines').onchange=e=>{st.lines=e.target.checked;save();};
  box.querySelector('#sBig').onchange=e=>{st.bigDelta=e.target.checked;save();};
  box.querySelector('#sNameFont').onchange=e=>{st.nameFont=e.target.value.startsWith('自動')?'':e.target.value;save();};
- box.querySelector('#sTType').onchange=e=>{st.tType=e.target.value;if(st.mode==='timer'){const k=st.tType;document.querySelectorAll('#modeSw button').forEach(b=>b.classList.toggle('on',b.dataset.m===k));}save();tReset();};
  ['sTH','sTM','sTS'].forEach((id,k)=>{box.querySelector('#'+id).onchange=e=>{let v=Math.max(0,Math.min(k?59:23,parseInt(e.target.value,10)||0));e.target.value=v;st[['tH','tM','tS'][k]]=v;
   if(tFull()<1000){st.tS=1;}save();tReset();};});
  box.querySelector('#sTRot').onchange=e=>{st.tRotate=e.target.checked;save();tReset();};
@@ -1056,7 +1074,6 @@ function drawSettings(){
  box.querySelectorAll('[data-em]').forEach(x=>x.onclick=()=>{st.subEmoji=x.dataset.em;save();build();drawSettings();});
  box.querySelector('#sTotW').oninput=e=>{st.totW=+e.target.value;box.querySelector('#sTotWV').textContent=st.totW+'%';save();layout();};
  box.querySelector('#sSub').oninput=e=>{st.subPct=+e.target.value;box.querySelector('#sSubV').textContent=st.subPct+'%';save();layout();};
- box.querySelector('#sNeg').onchange=e=>{st.neg=e.target.checked;if(!st.neg)st.players.forEach(p=>{if(p.score<0)p.score=0;if(p.sub<0)p.sub=0;const rs=roundsOf(p);rs.forEach((v,k)=>{if(v<0)rs[k]=0;});});save();drawSettings();};
  box.querySelectorAll('[data-c]').forEach(x=>x.oninput=e=>{st.players[+x.dataset.c].color=e.target.value;save();});
  box.querySelectorAll('[data-pc]').forEach(x=>x.onclick=()=>{st.players[+x.dataset.pc].color=x.dataset.col;save();drawSettings();});
  box.querySelectorAll('[data-n]').forEach(x=>x.oninput=e=>{st.players[+x.dataset.n].name=e.target.value;save();});
