@@ -71,6 +71,7 @@ body.inv #bar{background:#fff}
 .dkg .ch,.dkg .rval,.dkg .tdig,.dkg .sv,.dkg .name,.dkg .rname,.dkg .ckf,#bigd.dkg .bv,#bigd.dkg .bn{text-shadow:0 0 .03em rgba(255,255,255,.95),0 0 .07em rgba(255,255,255,.85),0 .02em .12em rgba(255,255,255,.7),0 0 .22em rgba(255,255,255,.45)!important}
 .dkg .lead .ch{opacity:.35}
 .lightbg .ch,.rval.lightbg,.tpanel .tdig.lightbg{text-shadow:0 0 .03em rgba(0,0,0,.95),0 0 .07em rgba(0,0,0,.85),0 .02em .12em rgba(0,0,0,.7),0 0 .22em rgba(0,0,0,.45)!important}
+#board.tight .digit+.digit::before{display:none}
 #board.lines .digit+.digit::before{content:"";position:absolute;left:0;top:6%;bottom:6%;width:1px;background:currentColor;opacity:.1}
 #board.lines .digit::after{content:"";position:absolute;left:4%;right:4%;top:50%;height:1px;background:currentColor;opacity:.1;z-index:2}
 .hit{position:absolute;left:calc(-1*var(--el,0px));right:calc(-1*var(--er,0px));z-index:3}
@@ -341,6 +342,7 @@ function build(){
  board.style.fontFamily=fontStack();
  board.style.fontWeight=st.bold?'700':'400';
  board.classList.toggle('lines',!!st.lines);
+ board.classList.toggle('tight',tight());
  board.classList.toggle('negred',!!st.negRed);
  const mk=st.mode==='timer'?(st.tType||'turn'):st.mode;
  document.querySelectorAll('#modeSw button').forEach(b=>b.classList.toggle('on',b.dataset.m===mk));
@@ -579,11 +581,15 @@ function sizePanel(i){
   e.sb.style.fontSize=Math.max(8,Math.min(subH*0.78,r.width*0.94/(chars*ratio*1.04)))+'px';
   mainH-=subH+r.width*0.02;
   const v=st.players[i].sub||0;if(st.subStyle==='emoji'&&v>=0)renderEmoji(e,v);}
- const padX=r.width*(0.02+(1-s)/2*0.96), padY=mainH*(1-s)/2;
+ const ff=fitFont(r.width,r.height,st.digits)*s;
+ let padX=r.width*(0.02+(1-s)/2*0.96);const padY=mainH*(1-s)/2;
+ /* 桁の間隔を詰める：見た目の数字は寄せて表示（操作できる範囲は extendHits で枠を桁数で等分したまま） */
+ if(tight())padX=Math.max(padX,(r.width-st.digits*ff*ratio*1.16)/2);
  e.dg.style.padding=padY+'px '+padX+'px';
- e.dg.style.fontSize=fitFont(r.width,r.height,st.digits)*s+'px';
+ e.dg.style.fontSize=ff+'px';
  extendHits(e.dg,e.pn);
 }
+const tight=()=>st.gap!=='wide';
 const HEAD=44;
 let unitsT=3;
 /* ラウンド欄と合計欄は完全に同じ文字サイズ・同じ縦位置で表示 */
@@ -611,8 +617,8 @@ function layoutRound(){
   row.val.style.fontSize=f+'px';
   row.cells.forEach(o=>{
    const w=o.cell.getBoundingClientRect().width;
-   /* 他のモードと同じく、横幅を桁数で等分した区画の中央に各桁を表示 */
-   const px=w*0.03;
+   /* 桁の間隔：詰める＝数字を寄せて表示、広げる＝横幅を桁数で等分した区画の中央（操作範囲はどちらも等分） */
+   const px=tight()?Math.max(w*0.03,(w-D*f*k*1.12)/2):w*0.03;
    o.dg.style.padding=`${top+vpad}px ${px}px ${vpad}px`;
    o.dg.style.fontSize=f+'px';
    extendHits(o.dg,o.cell);
@@ -982,6 +988,7 @@ function drawSettings(){
   <div class="preview" id="sPrev">0123456789 プレイヤー</div></div>
  <div class="row"><label>名前のフォント</label><select id="sNameFont">${NAME_FONTS().map(f=>`<option value="${esc(f[0])}"${(st.nameFont||NAME_FONTS()[0][0])===f[0]?' selected':''}>${f[0]}</option>`).join('')}</select></div>
  <div class="row"><label>名前の大きさ</label><input type="range" id="sName" min="50" max="300" step="10" value="${st.nameScale||100}" style="flex:1;min-width:160px"><b id="sNameV" style="min-width:48px;text-align:right">${st.nameScale||100}%</b></div>
+ <div class="row"><label>桁の間隔</label><select id="sGap"><option value="tight"${st.gap!=='wide'?' selected':''}>詰める（数字として読みやすい）</option><option value="wide"${st.gap==='wide'?' selected':''}>広げる（枠を桁数で等分）</option></select><span class="rng">タップできる範囲はどちらも等分のまま</span></div>
  <div class="row"><label>数字の大きさ</label><input type="range" id="sScale" min="30" max="100" step="5" value="${st.scale||100}" style="flex:1;min-width:160px"><b id="sScaleV" style="min-width:48px;text-align:right">${st.scale||100}%</b></div>
  <div class="row"><label>その他</label>
   <label style="color:#eee;min-width:0"><input type="checkbox" id="sLines"${st.lines?' checked':''}> 区切り線</label>
@@ -1020,6 +1027,7 @@ function drawSettings(){
  box.querySelector('#sBold').onchange=e=>{st.bold=e.target.value==='1';save();drawSettings();};
  const cu=box.querySelector('#sCustom');if(cu)cu.oninput=e=>{st.customFont=e.target.value;save();prev.style.fontFamily=fontStack();};
  box.querySelector('#sName').oninput=e=>{st.nameScale=+e.target.value;box.querySelector('#sNameV').textContent=st.nameScale+'%';save();layout();};
+ box.querySelector('#sGap').onchange=e=>{st.gap=e.target.value;save();build();};
  box.querySelector('#sScale').oninput=e=>{st.scale=+e.target.value;box.querySelector('#sScaleV').textContent=st.scale+'%';save();layout();};
  box.querySelector('#sLines').onchange=e=>{st.lines=e.target.checked;save();};
  box.querySelector('#sBig').onchange=e=>{st.bigDelta=e.target.checked;save();};
