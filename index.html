@@ -244,10 +244,10 @@ try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.invert&&!s.theme)s.the
    v4の版には読み込むたびに番号がずれる不具合があったので、v4で保存されたフォントは初期フォントに戻す */
  const v=+s.v||1;
  if(typeof s.font==='number'){if(v<2)s.font+=2;if(v<3&&s.font>=2)s.font+=8;if(v<4&&s.font===29)s.font=33;if(v===4)s.font=2;}
- /* v6：ブザーを参考音に合わせて作り直した。初期値のまま使っていた人は新しい初期値（116Hz・1.0秒・1回）にする */
- if(v<6&&(s.tBzHz===undefined||s.tBzHz===90)&&(s.tBzLen===undefined||s.tBzLen===0.7)){s.tBzHz=116;s.tBzLen=1.0;s.tBzPat='long';}
+ /* v7：ブザーを参考音に合わせて作り直したので、高さは新しい初期値116Hzにそろえる。長さ・回数は前の初期値のままなら新しい初期値（1.0秒・1回）にする */
+ if(v<7){s.tBzHz=116;if(s.tBzLen===undefined||s.tBzLen===0.7)s.tBzLen=1.0;if(v<6&&s.tBzPat!=='long')s.tBzPat='long';}
  st=Object.assign(st,s);}}catch(e){}
-st.v=6;
+st.v=7;
 st.neg=true;  /* マイナス得点は常に許可（設定項目は廃止） */
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const undo=[];
@@ -1000,7 +1000,7 @@ function drawSettings(){
   <input type="number" inputmode="numeric" id="sTInc" min="0" max="600" value="${st.tInc??5}" style="width:70px">秒</div>
  <div class="row"><label>1秒未満の大きさ</label><input type="range" id="sTCs" min="20" max="100" step="5" value="${st.tCsPct||50}" style="flex:1;min-width:160px"><b id="sTCsV" style="min-width:48px;text-align:right">${st.tCsPct||50}%</b></div>
  <div class="row"><label>時間切れブザー</label><select id="sBzPat"><option value="bubu"${st.tBzPat==='bubu'?' selected':''}>ブッブー（2回）</option><option value="long"${st.tBzPat!=='bubu'?' selected':''}>ブーッ（1回）</option></select>
-  高さ<input type="range" id="sBzHz" min="80" max="500" step="5" value="${st.tBzHz||116}" style="width:120px"><b id="sBzHzV">${st.tBzHz||116}Hz</b>
+  高さ<input type="range" id="sBzHz" min="80" max="500" step="1" value="${st.tBzHz||116}" style="width:120px"><b id="sBzHzV">${st.tBzHz||116}Hz</b>
   長さ<input type="range" id="sBzLen" min="0.4" max="2.5" step="0.1" value="${st.tBzLen||1.0}" style="width:100px"><b id="sBzLenV">${(+st.tBzLen||1.0).toFixed(1)}秒</b>
   <button id="sBzTest">試しに鳴らす</button></div>
  </div>
