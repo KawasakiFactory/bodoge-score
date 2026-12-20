@@ -239,13 +239,15 @@ const FONTS=[
 ];
 const defPlayer=i=>({name:'プレイヤー'+(i+1),color:PALETTE[i%PALETTE.length],score:0,rounds:[]});
 let st={digits:3,font:2,customFont:'',bold:true,lines:true,neg:true,scale:100,rows:null,cols:null,
-  mode:'total',rounds:3,rdigits:2,subPct:30,totW:30,theme:'color',bigSub:false,tType:'turn',tH:0,tM:0,tS:30,tRotate:true,tSound:true,tWarn:3,tCenti:false,tBar:false,tFischer:false,tInc:5,tBzPat:'bubu',tBzHz:90,tBzLen:0.7,tBarDir:'auto',tCsPct:50,turnIdx:0,bigDelta:false,nameFont:'',nameScale:100,negRed:false,subStyle:'num',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
+  mode:'total',rounds:3,rdigits:2,subPct:30,totW:30,theme:'color',bigSub:false,tType:'turn',tH:0,tM:0,tS:30,tRotate:true,tSound:true,tWarn:3,tCenti:false,tBar:false,tFischer:false,tInc:5,tBzPat:'long',tBzHz:116,tBzLen:1.0,tBarDir:'auto',tCsPct:50,turnIdx:0,bigDelta:false,nameFont:'',nameScale:100,negRed:false,subStyle:'num',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.invert&&!s.theme)s.theme='white';if(s&&Array.isArray(s.players)){/* 保存データの版ごとのフォント番号の移行（古い版のときだけ1回だけ行う）。
    v4の版には読み込むたびに番号がずれる不具合があったので、v4で保存されたフォントは初期フォントに戻す */
  const v=+s.v||1;
  if(typeof s.font==='number'){if(v<2)s.font+=2;if(v<3&&s.font>=2)s.font+=8;if(v<4&&s.font===29)s.font=33;if(v===4)s.font=2;}
+ /* v6：ブザーを参考音に合わせて作り直した。初期値のまま使っていた人は新しい初期値（116Hz・1.0秒・1回）にする */
+ if(v<6&&(s.tBzHz===undefined||s.tBzHz===90)&&(s.tBzLen===undefined||s.tBzLen===0.7)){s.tBzHz=116;s.tBzLen=1.0;s.tBzPat='long';}
  st=Object.assign(st,s);}}catch(e){}
-st.v=5;
+st.v=6;
 st.neg=true;  /* マイナス得点は常に許可（設定項目は廃止） */
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const undo=[];
@@ -662,23 +664,28 @@ const tFull=()=>Math.max(1,(+st.tH||0)*3600+(+st.tM||0)*60+(+st.tS||0))*1000;
 const tLeft=()=>tm.running?Math.max(0,tm.end-performance.now()):(tm.left??(st.mode==='timer'&&st.tType==='kitchen'?kSec()*1000:tFull()));
 let actx=null;
 function audioInit(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();}catch(e){}}
-function beep(freq,dur,delay=0){if(!st.tSound||!actx)return;try{const t=actx.currentTime+delay,o=actx.createOscillator(),g=actx.createGain();
- o.type='square';o.frequency.value=freq;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.18,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
- o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+dur+0.02);}catch(e){}}
+/* カウントダウンの「ピッ」。約793Hzの四角っぽい音（奇数倍音だけ）を約0.09秒鳴らし、そのあと素早く消える */
+let tickWave=null;
+function beep(){if(!st.tSound||!actx)return;try{
+ if(!tickWave){const re=new Float32Array(10),im=new Float32Array(10);[[1,1],[3,.15],[5,.11],[7,.07],[9,.02]].forEach(([k,a])=>im[k]=a);tickWave=actx.createPeriodicWave(re,im);}
+ const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.setPeriodicWave(tickWave);o.frequency.value=793;
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.3,t+0.005);g.gain.setValueAtTime(0.3,t+0.09);g.gain.exponentialRampToValueAtTime(0.0001,t+0.2);
+ o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+0.22);}catch(e){}}
 function hexA(hex,a){const [r,g,b]=rgb(hex);return `rgba(${r},${g},${b},${a})`;}
-/* 時間切れのブザー。種類・高さ・長さは設定で調整できる。
-   bubu＝短く「ブッ」と鳴らしてから長く「ブー」、long＝1回だけ長く「ビーッ」。
-   低めのノコギリ波を少しずらして重ね、毎秒数十回の揺れを加えて、電気式ブザーらしい濁った音にする */
+/* 時間切れのブザー。種類・高さ・長さは設定で調整できる（初期値は116Hz・1.0秒・1回）。
+   基本の高さの整数倍の音を、高いほど少しずつ弱く重ねた濁った音。少しずれた高さ（約1.26倍）を小さく混ぜ、
+   軽く音割れさせて電気式ブザーらしくする。bubu＝短く「ブッ」と鳴らしてから長く「ブー」 */
+let buzzWave=null;
 function buzzer(force){if((!st.tSound&&!force)||!actx)return;try{
- const t0=actx.currentTime,hz=+st.tBzHz||90,L=+st.tBzLen||0.7;
+ const t0=actx.currentTime,hz=+st.tBzHz||116,L=+st.tBzLen||1.0;
+ if(!buzzWave){const db=[0,-6.3,-10.3,-13,-13.5,-14.4,-16.6,-18.2,-18.1,-20.3,-20.9,-21,-20.9,-22.6,-23.2,-23,-22.9,-24.2,-24.7,-25.6],N=db.length+1,re=new Float32Array(N),im=new Float32Array(N);
+  db.forEach((d,i)=>im[i+1]=Math.pow(10,d/20)*(i%2?-1:1));buzzWave=actx.createPeriodicWave(re,im);}
  const parts=st.tBzPat==='long'?[[0,L]]:[[0,L*0.22],[L*0.32,L]];
- const f=actx.createBiquadFilter();f.type='lowpass';f.frequency.value=2600;f.connect(actx.destination);
+ const ws=actx.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;cv[i]=Math.tanh(1.8*x)/Math.tanh(1.8);}ws.curve=cv;
+ const out=actx.createGain();out.gain.value=0.32;ws.connect(out);out.connect(actx.destination);
  parts.forEach(([a,b])=>{const t=t0+a,e=t0+b,g=actx.createGain();
-  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.24,t+0.012);g.gain.setValueAtTime(0.24,e-0.03);g.gain.exponentialRampToValueAtTime(0.0001,e);
-  const am=actx.createGain();am.gain.value=0.75;const lfo=actx.createOscillator(),lg=actx.createGain();lfo.frequency.value=hz/4;lg.gain.value=0.25;lfo.connect(lg);lg.connect(am.gain);
-  am.connect(g);g.connect(f);
-  [[hz,'sawtooth',.5],[hz*1.04,'sawtooth',.45],[hz*2,'square',.18]].forEach(([fr,ty,v])=>{const o=actx.createOscillator(),og=actx.createGain();o.type=ty;o.frequency.value=fr;og.gain.value=v;o.connect(og);og.connect(am);o.start(t);o.stop(e+0.02);});
-  lfo.start(t);lfo.stop(e+0.02);});}catch(e){}}
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.55,t+0.008);g.gain.setValueAtTime(0.55,e-0.025);g.gain.exponentialRampToValueAtTime(0.0001,e);g.connect(ws);
+  [[hz,1],[hz*1.26,0.12]].forEach(([fr,v])=>{const o=actx.createOscillator(),og=actx.createGain();o.setPeriodicWave(buzzWave);o.frequency.value=fr;og.gain.value=v;o.connect(og);og.connect(g);o.start(t);o.stop(e+0.02);});});}catch(e){}}
 function tPlayer(){const n=st.players.length;if(tm.idx>=n||tm.idx<0)tm.idx=0;
  return (st.tType==='turn'&&st.tRotate)?st.players[tm.idx]:{name:st.tType==='turn'?'手番タイマー':'キッチンタイマー',color:theme()==='black'?'#d4d4da':theme()==='white'?'#444448':'#4a4a52'};}  /* プレイヤー切替なしの時の色（背景に合わせて見やすい灰色） */
 /* 時間表示：設定していない上の単位は最初から出さない（30秒設定なら「30」、5分なら「5:00」、1時間以上なら「1:00:00」）。
@@ -812,7 +819,7 @@ setInterval(()=>{
  const left=tLeft(),sec=Math.ceil(left/1000);
  if(left<=0){tm.running=false;tm.left=0;tm.up=true;buzzer();tRender();return;}
  /* カウントダウン音：設定した秒数から1秒ごと（0＝鳴らさない） */
- if(sec!==tm.lastSec){if(sec<=(+st.tWarn||0)&&tm.lastSec!==null)beep(660,0.12);tm.lastSec=sec;}
+ if(sec!==tm.lastSec){if(sec<=(+st.tWarn||0)&&tm.lastSec!==null)beep();tm.lastSec=sec;}
  tRender();
 },30);
 /* ===== 持ち時間（プレイヤーごとの持ち時間・対局時計） =====
@@ -858,7 +865,7 @@ function ckTick(){
   const alive=[...ck.flag.keys()].filter(k=>!ck.flag[k]);
   if(alive.length===1&&n>1)ck.rank[alive[0]]=1;
   buzzer();ckBuild();return;}
- if(sec!==ck.lastSec){if(sec<=(+st.tWarn||0)&&ck.lastSec!==null)beep(660,0.12);ck.lastSec=sec;}
+ if(sec!==ck.lastSec){if(sec<=(+st.tWarn||0)&&ck.lastSec!==null)beep();ck.lastSec=sec;}
  ckRender();}
 const ordinal=n=>n+((n%100>=11&&n%100<=13)?'th':['th','st','nd','rd'][n%10]||'th');
 function ckBuild(){
@@ -992,9 +999,9 @@ function drawSettings(){
  <div class="row"><label>持ち時間</label><label style="color:#eee;min-width:0"><input type="checkbox" id="sTFis"${st.tFischer?' checked':''}> フィッシャールール（手番を終えるたびに加算）</label>
   <input type="number" inputmode="numeric" id="sTInc" min="0" max="600" value="${st.tInc??5}" style="width:70px">秒</div>
  <div class="row"><label>1秒未満の大きさ</label><input type="range" id="sTCs" min="20" max="100" step="5" value="${st.tCsPct||50}" style="flex:1;min-width:160px"><b id="sTCsV" style="min-width:48px;text-align:right">${st.tCsPct||50}%</b></div>
- <div class="row"><label>時間切れブザー</label><select id="sBzPat"><option value="bubu"${st.tBzPat!=='long'?' selected':''}>ブッブー（2回）</option><option value="long"${st.tBzPat==='long'?' selected':''}>ビーッ（1回）</option></select>
-  高さ<input type="range" id="sBzHz" min="80" max="500" step="5" value="${st.tBzHz||90}" style="width:120px"><b id="sBzHzV">${st.tBzHz||90}Hz</b>
-  長さ<input type="range" id="sBzLen" min="0.4" max="2.5" step="0.1" value="${st.tBzLen||0.7}" style="width:100px"><b id="sBzLenV">${(+st.tBzLen||0.7).toFixed(1)}秒</b>
+ <div class="row"><label>時間切れブザー</label><select id="sBzPat"><option value="bubu"${st.tBzPat==='bubu'?' selected':''}>ブッブー（2回）</option><option value="long"${st.tBzPat!=='bubu'?' selected':''}>ブーッ（1回）</option></select>
+  高さ<input type="range" id="sBzHz" min="80" max="500" step="5" value="${st.tBzHz||116}" style="width:120px"><b id="sBzHzV">${st.tBzHz||116}Hz</b>
+  長さ<input type="range" id="sBzLen" min="0.4" max="2.5" step="0.1" value="${st.tBzLen||1.0}" style="width:100px"><b id="sBzLenV">${(+st.tBzLen||1.0).toFixed(1)}秒</b>
   <button id="sBzTest">試しに鳴らす</button></div>
  </div>
  <div class="sec sep">全般表示</div>
