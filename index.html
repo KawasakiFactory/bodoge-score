@@ -378,6 +378,9 @@ function extendHits(dg,box){
 }
 function flash(el){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),120);}
 
+/* ラウンドモードは横向きに固定（対応する端末だけ：Androidでホーム画面に追加したアプリなど。iPhone・iPadのSafariは非対応で何も起きない） */
+function orientLock(){try{const so=screen.orientation;if(!so||!so.lock)return;
+ if(st.mode==='round'&&!stpOn)so.lock('landscape').catch(()=>{});else so.unlock&&so.unlock();}catch(e){}}
 function build(){
  if(!['total','round','sub','timer'].includes(st.mode))st.mode='total';
  document.getElementById('playBtn').style.display=st.mode==='timer'&&!stpOn?'':'none';
@@ -394,6 +397,7 @@ function build(){
  document.body.classList.toggle('blk',theme()==='black');
  measure();
  if(st.mode==='round')buildRound();else if(st.mode==='timer')buildTimer();else buildTotal();
+ orientLock();
  try{document.fonts.load((st.bold?'700 ':'400 ')+'100px '+fontStack(),'0123456789-').then(()=>{measure();layout();});}catch(e){}
 }
 
