@@ -154,6 +154,26 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 @keyframes tblink{50%{filter:brightness(1.6) saturate(.6)}}
 @media (max-width:760px){#ctrl .mode button{padding:0 7px;font-size:12px}#ctrl{gap:4px}#ctrl button{width:36px}}
 #ctrl .ls{display:none}
+/* スタートプレイヤー決定画面 */
+#stp{position:fixed;left:0;right:0;bottom:0;top:calc(52px + env(safe-area-inset-top));z-index:18;background:#141417;display:none;overflow:hidden;touch-action:none}
+#stp.on{display:block}
+#stpRing i{position:absolute;border-radius:50%;transform:translate(-50%,-50%) scale(.78);opacity:.5;border:3px solid rgba(255,255,255,.4);transition:transform .15s,opacity .15s,box-shadow .15s}
+#stpRing i.sel{opacity:1;transform:translate(-50%,-50%) scale(1);border:5px solid #fff;box-shadow:0 0 0 3px rgba(0,0,0,.5)}
+#stpRing i.hi{transform:translate(-50%,-50%) scale(1.22);box-shadow:0 0 0 6px #fff,0 0 40px 14px rgba(255,255,255,.75);transition:none}
+#stpRing i.lt{border-color:rgba(0,0,0,.35)}
+#stpRing i.sel.lt{border-color:#888}
+#stpGo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:0;border-radius:26px;background:#f2f2f2;color:#111;font-weight:900;letter-spacing:.06em;line-height:1.12;text-align:center;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 30px rgba(0,0,0,.6)}
+#stpGo:active{transform:translate(-50%,-50%) scale(.96)}
+#stpGo.off{opacity:.35}
+#stp.spin #stpGo{opacity:.25;pointer-events:none}
+#stpRes{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:900;letter-spacing:.06em}
+#stp.done #stpRes{display:flex}
+#stp.done #stpRing,#stp.done #stpGo{display:none}
+#stpRes .l1{font-size:min(8vw,9vh)}
+#stpRes .l2{font-size:min(17vw,19vh);line-height:1.05;margin-top:.1em}
+#stpRes .l3{font-size:min(2.6vw,2.6vh);opacity:.6;margin-top:3em;font-weight:700}
+#stpFl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+
 @media (max-width:560px){#ctrl .lf{display:none}#ctrl .ls{display:inline}#ctrl{left:6px;right:6px;justify-content:flex-end}#ctrl .mode{flex:1 1 auto;min-width:0}#ctrl .mode button{flex:1 1 auto;padding:0 3px;font-size:11px;letter-spacing:-.03em;white-space:nowrap}#ctrl>button{flex:0 0 34px;width:34px}}
 .box .advt{border-bottom:0;padding:4px 0}
 .box .advb{background:none;color:#7fb2ff;padding:6px 2px;font-size:14px}
@@ -190,9 +210,9 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 </head>
 <body>
 <div id="board"></div>
-<div id="bar"></div>
+<div id="bar"></div><div id="stp"><div id="stpRing"></div><button id="stpGo"></button><div id="stpRes"><div class="l1">START PLAYER</div><div class="l2"></div><div class="l3">TAP TO GO BACK</div></div><div id="stpFl"></div></div>
 <div id="bigd"><div class="band"><span class="bn"></span><span class="bv"></span></div></div>
-<div id="ctrl"><div class="mode" id="modeSw"><button data-m="total">合計</button><button data-m="round"><span class="lf">ラウンド</span><span class="ls">R</span></button><button data-m="sub">サブ</button><button data-m="kitchen">キッチン<span class="lf">⏱</span></button><button data-m="turn">手番<span class="lf">⏱</span></button><button data-m="clock"><span class="lf">持ち時間⏱</span><span class="ls">持時間</span></button></div><button id="playBtn" aria-label="スタート／一時停止" style="display:none">▶</button><button id="resetBtn" aria-label="点数リセット">0</button><button id="undoBtn" aria-label="元に戻す">↶</button><button id="setBtn" aria-label="設定">⚙</button></div>
+<div id="ctrl"><div class="mode" id="modeSw"><button data-m="total">合計</button><button data-m="round"><span class="lf">ラウンド</span><span class="ls">R</span></button><button data-m="sub">サブ</button><button data-m="kitchen">キッチン<span class="lf">⏱</span></button><button data-m="turn">手番<span class="lf">⏱</span></button><button data-m="clock"><span class="lf">持ち時間⏱</span><span class="ls">持時間</span></button><button data-m="stp">スタP</button></div><button id="playBtn" aria-label="スタート／一時停止" style="display:none">▶</button><button id="resetBtn" aria-label="点数リセット">0</button><button id="undoBtn" aria-label="元に戻す">↶</button><button id="setBtn" aria-label="設定">⚙</button></div>
 <div id="sheet"><div class="box" id="box"></div></div>
 <div id="rnm"><div class="box" style="width:min(420px,100%)"><h2 id="rnmT">見出し</h2>
  <input type="text" id="rnmIn" maxlength="20" style="width:100%;font-size:20px">
@@ -200,6 +220,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
+let stpOn=false,stpBusy=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
  ['デジタル 7セグ（クラシック）','"DSEG7C",monospace',{plain:1,minus:'-'}],
@@ -344,14 +365,15 @@ function flash(el){el.classList.add('flash');setTimeout(()=>el.classList.remove(
 
 function build(){
  if(!['total','round','sub','timer'].includes(st.mode))st.mode='total';
- document.getElementById('playBtn').style.display=st.mode==='timer'?'':'none';
+ document.getElementById('playBtn').style.display=st.mode==='timer'&&!stpOn?'':'none';
+ ['resetBtn','undoBtn'].forEach(id=>document.getElementById(id).style.display=stpOn?'none':'');
  board.innerHTML='';els=[];rEls=null;board.onpointerdown=null;board.style.paddingTop='';
  board.style.fontFamily=fontStack();
  board.style.fontWeight=st.bold?'700':'400';
  board.classList.toggle('lines',!!st.lines);
  board.classList.toggle('tight',tight());
  board.classList.toggle('negred',!!st.negRed);
- const mk=st.mode==='timer'?(st.tType||'turn'):st.mode;
+ const mk=stpOn?'stp':st.mode==='timer'?(st.tType||'turn'):st.mode;
  document.querySelectorAll('#modeSw button').forEach(b=>b.classList.toggle('on',b.dataset.m===mk));
  document.body.classList.toggle('inv',theme()==='white');
  document.body.classList.toggle('blk',theme()==='black');
@@ -935,10 +957,74 @@ function ckRender(){
 }
 /* 上部バーのモード切替。キッチン・手番・持ち時間はタイマーモードの種類として切り替える */
 document.querySelectorAll('#modeSw button').forEach(b=>b.addEventListener('click',()=>{const m=b.dataset.m;
+ if(m==='stp'){stpOpen();return;}
+ if(stpOn){stpClose();}
  if(['kitchen','turn','clock'].includes(m)){if(st.mode==='timer'&&st.tType===m)return;
   if(st.mode==='timer'&&ck.running)ckStop();if(tm.running)tPause();
   const chg=st.tType!==m;st.mode='timer';st.tType=m;save();if(chg)tReset();else build();return;}
  if(st.mode!==m){if(st.mode==='timer'){if(ck.running)ckStop();if(tm.running)tPause();}st.mode=m;save();build();}}));
+
+
+/* ===== スタートプレイヤー決定（上部の「スタP」） =====
+   画面の周りに12色のボタン。参加する人が自分の色を押して選び、中央のボタンでルーレット（約3秒）。
+   決まったら画面がフラッシュし、全体がその色になって「START PLAYER / WHITE」のように英語で出る。
+   選んだ人数と色は得点・持ち時間などのプレイヤーに引き継ぐ。並びは画面の周りを時計回りに、スタートプレイヤーから */
+const stpEl=document.getElementById('stp'),stpRing=document.getElementById('stpRing'),stpGo=document.getElementById('stpGo'),stpRes=document.getElementById('stpRes'),stpFl=document.getElementById('stpFl');
+const CNAME=['RED','BLUE','YELLOW','GREEN','PURPLE','ORANGE','SKY BLUE','PINK','GRAY','BROWN','WHITE','BLACK'];
+let stpSel=null,stpBtns=[],stpOrder=[];
+function stpOpen(){if(stpOn&&!stpEl.classList.contains('done'))return;
+ if(st.mode==='timer'){if(ck.running){ckStop();ckRender();}if(tm.running)tPause();}
+ stpOn=true;if(!stpSel)stpSel=new Set(st.players.map(p=>PALETTE.indexOf(p.color)).filter(i=>i>=0));
+ stpEl.classList.remove('done','spin');stpEl.style.background='';stpEl.classList.add('on');stpLayout();build();}
+function stpClose(){stpOn=false;stpBusy=false;stpEl.classList.remove('on','done','spin');stpEl.style.background='';}
+/* 12個を長方形の周りに並べる。横長なら上下に多く、縦長なら左右に多く。順番は左上から時計回り */
+function stpLayout(){if(!stpOn)return;const W=stpEl.clientWidth,H=stpEl.clientHeight;if(!W||!H)return;
+ let nh=Math.round(6*W/(W+H));nh=Math.max(1,Math.min(5,nh));const nv=6-nh;
+ const D=Math.min(Math.min(W,H)*0.17,(W-24)/(nh+0.4),(H-24)/(nv+2.4),150),m=D*0.5+14;
+ const pts=[];const x0=m,x1=W-m,y0=m,y1=H-m;
+ const lerp=(a,b,n,k)=>n===1?(a+b)/2:a+(b-a)*k/(n-1);
+ for(let k=0;k<nh;k++)pts.push([lerp(x0+D*0.6,x1-D*0.6,nh,k),y0]);
+ for(let k=0;k<nv;k++)pts.push([x1,lerp(y0,y1,nv+2,k+1)]);
+ for(let k=0;k<nh;k++)pts.push([lerp(x1-D*0.6,x0+D*0.6,nh,k),y1]);
+ for(let k=0;k<nv;k++)pts.push([x0,lerp(y1,y0,nv+2,k+1)]);
+ stpRing.innerHTML='';stpBtns=[];stpOrder=[];
+ pts.forEach(([x,y],k)=>{const ci=k,el=document.createElement('i');el.style.cssText=`left:${x}px;top:${y}px;width:${D}px;height:${D}px;background:${PALETTE[ci]}`;
+  el.classList.toggle('lt',isLight(PALETTE[ci]));el.classList.toggle('sel',stpSel.has(ci));
+  el.addEventListener('pointerdown',e=>{e.preventDefault();if(stpBusy)return;audioInit();stpSel.has(ci)?stpSel.delete(ci):stpSel.add(ci);el.classList.toggle('sel',stpSel.has(ci));stpGoTxt();});
+  stpRing.appendChild(el);stpBtns[ci]=el;stpOrder.push(ci);});
+ const bw=Math.min(W-2*(D+m)-10,H-2*(D+m)-10,340);const gw=Math.max(120,Math.min(bw*1.25,W-2*(D+m)-10)),gh=Math.max(90,Math.min(bw*0.75,H-2*(D+m)-10));
+ stpGo.style.width=gw+'px';stpGo.style.height=gh+'px';stpGo.style.fontSize=Math.max(15,Math.min(gw/8.2,gh/4.4))+'px';stpGoTxt();}
+function stpGoTxt(){const n=stpSel?stpSel.size:0;stpGo.classList.toggle('off',n<2);
+ stpGo.innerHTML=n<2?'SELECT<br>YOUR<br>COLORS':'DECIDE THE<br>START<br>PLAYER';}
+function stpTone(f,d,v=0.16,type='square'){if(!st.tSound||!actx)return;try{const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;
+ g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+d+0.02);}catch(e){}}
+stpGo.addEventListener('click',()=>{if(stpBusy)return;audioInit();
+ const seq=stpOrder.filter(c=>stpSel.has(c));if(seq.length<2)return;
+ const r=new Uint32Array(1);crypto.getRandomValues(r);const win=r[0]%seq.length;
+ /* 約3秒：最初は速く、だんだん遅くして当たりの色で止める */
+ const N=seq.length,steps=Math.max(18,N*Math.ceil(22/N))+win+1;let k=0,t=0;const ivs=[];
+ for(let i=0;i<steps;i++){const p=i/(steps-1);ivs.push(45+330*Math.pow(p,3));}
+ const sc=3000/ivs.reduce((a,b)=>a+b,0);
+ stpBusy=true;stpEl.classList.add('spin');
+ const step=()=>{stpBtns.forEach(b=>b&&b.classList.remove('hi'));const c=seq[k%N];stpBtns[c].classList.add('hi');stpTone(1200,0.03,0.08);
+  if(k===steps-1){setTimeout(()=>stpShow(c),450);return;}t=ivs[k]*sc;k++;setTimeout(step,t);};
+ step();});
+function stpShow(c){const col=PALETTE[c],light=isLight(col);
+ /* 引き継ぎ：スタートプレイヤーから時計回り。同じ色のプレイヤーがいれば名前と得点はそのまま */
+ const seq=stpOrder.filter(x=>stpSel.has(x)),i0=seq.indexOf(c),ord=seq.slice(i0).concat(seq.slice(0,i0));
+ const old=st.players;st.players=ord.map((ci,i)=>{const o=old.find(p=>p.color===PALETTE[ci]);if(o)return o;const p=defPlayer(i);p.color=PALETTE[ci];return p;});
+ st.players.forEach((p,i)=>{if(/^プレイヤー\d+$/.test(p.name))p.name='プレイヤー'+(i+1);});
+ if(old.length!==st.players.length){st.rows=null;st.cols=null;}
+ if(ck.running)ckStop();if(tm.running)tPause();tm.idx=0;st.turnIdx=0;ckInit();tm.left=null;tm.up=false;tm.lastSec=null;save();
+ stpBtns.forEach(b=>b&&b.classList.remove('hi'));
+ stpRes.querySelector('.l2').textContent=CNAME[c];stpRes.style.color=light?'#111':'#fff';
+ stpRes.style.textShadow=light?'none':'0 3px 18px rgba(0,0,0,.45)';
+ stpEl.classList.remove('spin');stpEl.classList.add('done');stpEl.style.background=col;
+ try{stpFl.animate([{opacity:1},{opacity:0},{opacity:.85},{opacity:0},{opacity:.6},{opacity:0}],{duration:900,easing:'linear'});}catch(e){}
+ [523,659,784,1047].forEach((f,i)=>setTimeout(()=>stpTone(f,i===3?0.5:0.14,0.14,'triangle'),i*110));
+ setTimeout(()=>{stpBusy=false;},700);}
+stpRes.addEventListener('pointerdown',e=>{e.preventDefault();if(stpBusy)return;stpEl.classList.remove('done');stpEl.style.background='';stpLayout();});
+addEventListener('resize',()=>requestAnimationFrame(stpLayout));
 
 /* keep screen awake */
 let lock=null;
