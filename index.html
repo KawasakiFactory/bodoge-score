@@ -157,11 +157,12 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 /* スタートプレイヤー決定画面 */
 #stp{position:fixed;left:0;right:0;bottom:0;top:calc(52px + env(safe-area-inset-top));z-index:18;background:#141417;display:none;overflow:hidden;touch-action:none}
 #stp.on{display:block}
-#stpRing i{position:absolute;border-radius:50%;transform:translate(-50%,-50%) scale(.78);opacity:.5;border:3px solid rgba(255,255,255,.4);transition:transform .15s,opacity .15s,box-shadow .15s}
-#stpRing i.sel{opacity:1;transform:translate(-50%,-50%) scale(1);border:5px solid #fff;box-shadow:0 0 0 3px rgba(0,0,0,.5)}
+#stpRing i{position:absolute;border-radius:50%;transform:translate(-50%,-50%) scale(.86);border:3px solid rgba(255,255,255,.22);transition:transform .15s,filter .3s,box-shadow .15s}
+#stpRing i.sel{transform:translate(-50%,-50%) scale(1);border:5px solid #fff;box-shadow:0 0 0 4px rgba(255,255,255,.55),0 0 26px 12px rgba(255,255,255,.55)}
+#stp.spin #stpRing i:not(.sel){filter:brightness(.3) saturate(.6)}
 #stpRing i.hi{transform:translate(-50%,-50%) scale(1.22);box-shadow:0 0 0 6px #fff,0 0 40px 14px rgba(255,255,255,.75);transition:none}
 #stpRing i.lt{border-color:rgba(0,0,0,.35)}
-#stpRing i.sel.lt{border-color:#888}
+#stpRing i.sel.lt{border-color:#fff}
 #stpGo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:0;border-radius:26px;background:#f2f2f2;color:#111;font-weight:900;letter-spacing:.06em;line-height:1.12;text-align:center;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 30px rgba(0,0,0,.6)}
 #stpGo:active{transform:translate(-50%,-50%) scale(.96)}
 #stpGo.off{opacity:.35}
@@ -210,7 +211,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 </head>
 <body>
 <div id="board"></div>
-<div id="bar"></div><div id="stp"><div id="stpRing"></div><button id="stpGo"></button><div id="stpRes"><div class="l1">START PLAYER</div><div class="l2"></div><div class="l3">TAP TO GO BACK</div></div><div id="stpFl"></div></div>
+<div id="bar"></div><div id="stp"><div id="stpRing"></div><button id="stpGo"></button><div id="stpRes"><div class="l1">START PLAYER</div><div class="l2"></div><div class="l3">TAP TO START THE GAME</div></div><div id="stpFl"></div></div>
 <div id="bigd"><div class="band"><span class="bn"></span><span class="bv"></span></div></div>
 <div id="ctrl"><div class="mode" id="modeSw"><button data-m="stp">スタP</button><button data-m="total">合計</button><button data-m="round"><span class="lf">ラウンド</span><span class="ls">R</span></button><button data-m="sub">サブ</button><button data-m="kitchen">キッチン<span class="lf">⏱</span></button><button data-m="turn">手番<span class="lf">⏱</span></button><button data-m="clock"><span class="lf">持ち時間⏱</span><span class="ls">持時間</span></button></div><button id="playBtn" aria-label="スタート／一時停止" style="display:none">▶</button><button id="resetBtn" aria-label="点数リセット">0</button><button id="undoBtn" aria-label="元に戻す">↶</button><button id="setBtn" aria-label="設定">⚙</button></div>
 <div id="sheet"><div class="box" id="box"></div></div>
@@ -260,17 +261,19 @@ const FONTS=[
 ];
 const defPlayer=i=>({name:'プレイヤー'+(i+1),color:PALETTE[i%PALETTE.length],score:0,rounds:[]});
 let st={digits:3,font:2,customFont:'',bold:true,lines:true,neg:true,scale:100,rows:null,cols:null,
-  mode:'total',rounds:3,rdigits:2,subPct:30,totW:30,theme:'color',bigSub:false,kColor:'#d63a3a',tType:'turn',tH:0,tM:0,tS:30,tRotate:true,tSound:true,tWarn:5,tCenti:true,tBar:true,tFischer:false,tInc:5,tBzPat:'long',tBzHz:116,tBzLen:1.0,tBarDir:'auto',tCsPct:50,turnIdx:0,bigDelta:true,nameFont:'',nameScale:100,negRed:true,subStyle:'num',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
+  mode:'total',rounds:3,rdigits:2,subPct:30,totW:30,theme:'color',bigSub:false,kColor:'#d63a3a',tType:'turn',tH:0,tM:0,tS:30,tRotate:true,tSound:true,tWarn:5,tCenti:true,tBar:true,tFischer:false,tInc:5,tBzPat:'long',tBzHz:116,tBzLen:1.0,tBarDir:'auto',tCsPct:50,turnIdx:0,bigDelta:true,nameFont:'',nameScale:100,negRed:true,subStyle:'emoji',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.invert&&!s.theme)s.theme='white';if(s&&Array.isArray(s.players)){/* 保存データの版ごとのフォント番号の移行（古い版のときだけ1回だけ行う）。
    v4の版には読み込むたびに番号がずれる不具合があったので、v4で保存されたフォントは初期フォントに戻す */
  const v=+s.v||1;
  if(typeof s.font==='number'){if(v<2)s.font+=2;if(v<3&&s.font>=2)s.font+=8;if(v<4&&s.font===29)s.font=33;if(v===4)s.font=2;}
  /* v7：ブザーを参考音に合わせて作り直したので、高さは新しい初期値116Hzにそろえる。長さ・回数は前の初期値のままなら新しい初期値（1.0秒・1回）にする */
  /* v8：初期値の見直し（中央表示・百分の一秒・バー・カウント5秒・マイナス赤）を1回だけ反映 */
+ /* v9：サブポイントは絵文字（⭐）を初期値に */
+ if(v<9){s.subStyle='emoji';if(!s.subEmoji)s.subEmoji='⭐';}
  if(v<8){Object.assign(s,{bigDelta:true,bigSub:false,tCenti:true,tBar:true,tBarDir:'auto',tWarn:5,negRed:true});}
  if(v<7){s.tBzHz=116;if(s.tBzLen===undefined||s.tBzLen===0.7)s.tBzLen=1.0;if(v<6&&s.tBzPat!=='long')s.tBzPat='long';}
  st=Object.assign(st,s);}}catch(e){}
-st.v=8;
+st.v=9;
 st.neg=true;  /* マイナス得点は常に許可（設定項目は廃止） */
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const undo=[];
@@ -1022,10 +1025,10 @@ function stpShow(c){const col=PALETTE[c],light=isLight(col);
  stpRes.querySelector('.l2').textContent=CNAME[c];stpRes.style.color=light?'#111':'#fff';
  stpRes.style.textShadow=light?'none':'0 3px 18px rgba(0,0,0,.45)';
  stpEl.classList.remove('spin');stpEl.classList.add('done');stpEl.style.background=col;
- try{stpFl.animate([{opacity:1},{opacity:0},{opacity:.85},{opacity:0},{opacity:.6},{opacity:0}],{duration:900,easing:'linear'});}catch(e){}
+ try{stpFl.animate([{opacity:.45},{opacity:0}],{duration:600,easing:'ease-out'});}catch(e){}
  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>stpTone(f,i===3?0.5:0.14,0.14,'triangle'),i*110));
  setTimeout(()=>{stpBusy=false;},700);}
-stpRes.addEventListener('pointerdown',e=>{e.preventDefault();if(stpBusy)return;stpEl.classList.remove('done');stpEl.style.background='';stpLayout();});
+stpRes.addEventListener('pointerdown',e=>{e.preventDefault();if(stpBusy)return;stpClose();build();});
 addEventListener('resize',()=>requestAnimationFrame(stpLayout));
 
 /* keep screen awake */
