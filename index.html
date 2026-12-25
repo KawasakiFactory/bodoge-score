@@ -92,7 +92,8 @@ body.inv #ctrl>button:not(.armed),body.inv #ctrl .mode{background:rgba(0,0,0,.07
 body.inv #ctrl .mode button.on{background:rgba(0,0,0,.16)}
 body.inv #ctrl #resetBtn.armed{color:#fff}
 /* 増減の大きな表示（画面中央の半透明の帯） */
-#bigd{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);z-index:15;pointer-events:none;opacity:0}
+#bigw{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:15}
+#bigd{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);z-index:15;pointer-events:none;opacity:0}
 /* 中央の増減表示：だんだん減速しながら上がって消える（動きはbigShowでつける） */
 #bigd .band{display:flex;align-items:center;justify-content:center;gap:.4em;padding:.75em .4em;white-space:nowrap;overflow:hidden;line-height:1.1}
 #bigd .bn{font-weight:800}
@@ -222,7 +223,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <body>
 <div id="board"></div>
 <div id="bar"></div><div id="stp"><div id="stpRing"></div><button id="stpGo"></button><button id="stpClr">RESET COLORS</button><div id="stpRes"><div class="l1">START PLAYER</div><div class="l2"></div><div class="l3">TAP TO START THE GAME</div></div><div id="stpFl"></div></div>
-<div id="bigd"><div class="band"><span class="bn"></span><span class="bv"></span></div></div>
+<div id="bigw"><div id="bigd"><div class="band"><span class="bn"></span><span class="bv"></span></div></div></div>
 <div id="ctrl"><div class="mode" id="modeSw"><button data-m="stp">スタP</button><button data-m="total">合計</button><button data-m="round"><span class="lf">ラウンド</span><span class="ls">R</span></button><button data-m="sub">サブ</button><button data-m="kitchen">キッチン<span class="lf">⏱</span></button><button data-m="turn">手番<span class="lf">⏱</span></button><button data-m="clock"><span class="lf">持ち時間⏱</span><span class="ls">持時間</span></button></div><button id="playBtn" aria-label="スタート／一時停止" style="display:none">▶</button><button id="resetBtn" aria-label="点数リセット">0</button><button id="undoBtn" aria-label="元に戻す">↶</button><button id="setBtn" aria-label="設定">⚙</button></div>
 <div id="sheet"><div class="box" id="box"></div></div>
 <div id="rnm"><div class="box" style="width:min(420px,100%)"><h2 id="rnmT">見出し</h2>
@@ -231,7 +232,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-let stpOn=false,stpBusy=false;
+let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
  ['デジタル 7セグ（クラシック）','"DSEG7C",monospace',{plain:1,minus:'-'}],
@@ -364,21 +365,30 @@ function paint(cells,value,el){
   else{o.ch.textContent=s[k];o.c.classList.toggle('lead',k<firstSig);}
  });
 }
+/* 画面を回して表示しているとき（iPad縦でラウンドモード）は、要素の位置を回す前の向きに直して返す */
+function BR(el){const r=el.getBoundingClientRect();if(!rotOn)return r;const C=innerWidth;
+ return {left:r.top,top:C-r.right,right:r.bottom,bottom:C-r.left,width:r.height,height:r.width};}
 /* タップ領域を、数字の上（下）にあるそのプレイヤーの領域全体まで広げる */
 function extendHits(dg,box){
  const ds=dg.children;if(!ds.length)return;
- const cr=box.getBoundingClientRect(),f=ds[0].getBoundingClientRect(),l=ds[ds.length-1].getBoundingClientRect();
+ const cr=BR(box),f=BR(ds[0]),l=BR(ds[ds.length-1]);
  dg.style.setProperty('--et',Math.max(0,f.top-cr.top)+'px');
  dg.style.setProperty('--eb',Math.max(0,cr.bottom-f.bottom)+'px');
  /* 左右方向：枠の横幅を桁数で等分し、各桁の操作領域をその区画ぴったりにする（数字の見た目の位置によらず同じ幅） */
  const cw=cr.width/ds.length;
- [...ds].forEach((d,k)=>{const r=k===0?f:k===ds.length-1?l:d.getBoundingClientRect();
+ [...ds].forEach((d,k)=>{const r=k===0?f:k===ds.length-1?l:BR(d);
   d.style.setProperty('--el',(r.left-(cr.left+k*cw))+'px');
   d.style.setProperty('--er',((cr.left+(k+1)*cw)-r.right)+'px');});
 }
 function flash(el){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),120);}
 
 /* ラウンドモードは横向きに固定（対応する端末だけ：Androidでホーム画面に追加したアプリなど。iPhone・iPadのSafariは非対応で何も起きない） */
+/* iPadなど向きを固定できない端末で、縦向きのままラウンドモードにしたら、表示全体を90度回して横長で出す（端末を左に倒して使う） */
+function applyRot(){const W=innerWidth,H=innerHeight,on=st.mode==='round'&&!stpOn&&H>W;rotOn=on;document.body.classList.toggle('rot',on);
+ const bar=document.getElementById('bar').offsetHeight,bw=document.getElementById('bigw');
+ if(on){Object.assign(board.style,{right:'auto',bottom:'auto',left:'0px',top:bar+'px',width:(H-bar)+'px',height:W+'px',transformOrigin:'0 0',transform:`translateX(${W}px) rotate(90deg)`});
+  Object.assign(bw.style,{width:H+'px',height:W+'px',transformOrigin:'0 0',transform:`translateX(${W}px) rotate(90deg)`});}
+ else{['right','bottom','left','top','width','height','transformOrigin','transform'].forEach(k=>board.style[k]='');['width','height','transformOrigin','transform'].forEach(k=>bw.style[k]='');}}
 function orientLock(){try{const so=screen.orientation;if(!so||!so.lock)return;
  if(st.mode==='round'&&!stpOn)so.lock('landscape').catch(()=>{});else so.unlock&&so.unlock();}catch(e){}}
 function build(){
@@ -395,6 +405,7 @@ function build(){
  document.querySelectorAll('#modeSw button').forEach(b=>b.classList.toggle('on',b.dataset.m===mk));
  document.body.classList.toggle('inv',theme()==='white');
  document.body.classList.toggle('blk',theme()==='black');
+ applyRot();
  measure();
  if(st.mode==='round')buildRound();else if(st.mode==='timer')buildTimer();else buildTotal();
  orientLock();
@@ -501,7 +512,7 @@ function bigShow(i,d,label,key){
  bigV.textContent=(bigAcc>0?'+':bigAcc<0?minusChar():'±')+Math.abs(bigAcc);
  bigV.style.fontFamily=fontStack();bigV.style.fontWeight=st.bold?'700':'400';
  bigV.classList.toggle('isneg',!!st.negRed&&bigAcc<0);
- const H=innerHeight,W=innerWidth;let vf=Math.min(H*0.2,W*0.3),nf=Math.min(H*0.075,W*0.1);
+ const H=rotOn?innerWidth:innerHeight,W=rotOn?innerHeight:innerWidth;let vf=Math.min(H*0.2,W*0.3),nf=Math.min(H*0.075,W*0.1);
  bigV.style.fontSize=vf+'px';bigN.style.fontSize=nf+'px';bigBand.style.fontSize=nf+'px';
  /* 縦長画面（スマホ縦）では名前と数字を上下2段に。横幅に収まらなければ縮める */
  const col=W<H;bigBand.style.flexDirection=col?'column':'row';bigBand.style.gap=col?'0':'.4em';
@@ -509,7 +520,7 @@ function bigShow(i,d,label,key){
  const need=(col?Math.max(nw,vw):nw+vw+gp)+nf*0.8;
  if(need>W*0.96){const k=W*0.96/need;bigV.style.fontSize=vf*k+'px';bigN.style.fontSize=nf*k+'px';bigBand.style.fontSize=nf*k+'px';}
  /* 位置は今の高さから最上点へ減速しながら上がり、不透明度は押すたびに戻して、最後の入力から1.6秒で消える */
- const endY=-innerHeight*0.09;
+ const endY=-H*0.09;
  (bigd._anims||[]).forEach(a=>a.cancel());
  try{bigd._anims=[
   bigd.animate([{transform:`translateY(calc(-50% + ${curY}px))`},{transform:`translateY(calc(-50% + ${Math.min(curY,endY)}px))`}],{duration:DELTA_MS,easing:'cubic-bezier(.12,.75,.3,1)',fill:'forwards'}),
@@ -619,7 +630,7 @@ function layout(){
  els.forEach((_,i)=>sizePanel(i));
 }
 function sizePanel(i){
- const e=els[i];if(!e)return;const r=e.pn.getBoundingClientRect();
+ const e=els[i];if(!e)return;const r=BR(e.pn);
  const nh=nameH(r.height);
  e.nm.style.height=nh+'px';e.nm.style.fontSize=(nh*0.58)+'px';
  const s=sc();
@@ -651,7 +662,7 @@ function layoutRound(){
  board.style.gridTemplateRows=`${HEAD}px repeat(${st.players.length},1fr)`;
  rEls.heads.forEach(h=>h.style.fontSize=Math.min(22,HEAD*0.5)+'px');
  const r0=rEls.rows[0];
- const rc=r0.cells[0]?r0.cells[0].cell.getBoundingClientRect():null,tc=r0.tot.getBoundingClientRect();
+ const rc=r0.cells[0]?BR(r0.cells[0].cell):null,tc=BR(r0.tot);
  const h=tc.height;const nf=Math.min(h*0.3,Math.max(9,Math.min(18,h*0.17))*nameK()),top=nf*1.5;
  const k=ratio*1.04;
  let f=Math.min((h-top)*0.86,tc.width*0.9/unitsT/k);
@@ -664,7 +675,7 @@ function layoutRound(){
   row.tot.style.paddingRight=Math.max(10,tc.width*0.08)+'px';
   row.val.style.fontSize=f+'px';
   row.cells.forEach(o=>{
-   const w=o.cell.getBoundingClientRect().width;
+   const w=BR(o.cell).width;
    /* 桁の間隔：詰める＝数字を寄せて表示、広げる＝横幅を桁数で等分した区画の中央（操作範囲はどちらも等分） */
    const px=tight()?Math.max(w*0.03,(w-D*f*k*1.12)/2):w*0.03;
    o.dg.style.padding=`${top+vpad}px ${px}px ${vpad}px`;
@@ -674,7 +685,7 @@ function layoutRound(){
  });
 }
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{measure();layout();});
-addEventListener('resize',()=>requestAnimationFrame(layout));
+addEventListener('resize',()=>requestAnimationFrame(()=>{const want=st.mode==='round'&&!stpOn&&innerHeight>innerWidth;if(want||rotOn)build();else layout();}));
 addEventListener('orientationchange',()=>setTimeout(layout,300));
 
 /* 点数リセット（現在のモードの点数）。直前の状態を保存して↶で戻せる */
