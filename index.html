@@ -212,7 +212,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <div id="board"></div>
 <div id="bar"></div><div id="stp"><div id="stpRing"></div><button id="stpGo"></button><div id="stpRes"><div class="l1">START PLAYER</div><div class="l2"></div><div class="l3">TAP TO GO BACK</div></div><div id="stpFl"></div></div>
 <div id="bigd"><div class="band"><span class="bn"></span><span class="bv"></span></div></div>
-<div id="ctrl"><div class="mode" id="modeSw"><button data-m="total">合計</button><button data-m="round"><span class="lf">ラウンド</span><span class="ls">R</span></button><button data-m="sub">サブ</button><button data-m="kitchen">キッチン<span class="lf">⏱</span></button><button data-m="turn">手番<span class="lf">⏱</span></button><button data-m="clock"><span class="lf">持ち時間⏱</span><span class="ls">持時間</span></button><button data-m="stp">スタP</button></div><button id="playBtn" aria-label="スタート／一時停止" style="display:none">▶</button><button id="resetBtn" aria-label="点数リセット">0</button><button id="undoBtn" aria-label="元に戻す">↶</button><button id="setBtn" aria-label="設定">⚙</button></div>
+<div id="ctrl"><div class="mode" id="modeSw"><button data-m="stp">スタP</button><button data-m="total">合計</button><button data-m="round"><span class="lf">ラウンド</span><span class="ls">R</span></button><button data-m="sub">サブ</button><button data-m="kitchen">キッチン<span class="lf">⏱</span></button><button data-m="turn">手番<span class="lf">⏱</span></button><button data-m="clock"><span class="lf">持ち時間⏱</span><span class="ls">持時間</span></button></div><button id="playBtn" aria-label="スタート／一時停止" style="display:none">▶</button><button id="resetBtn" aria-label="点数リセット">0</button><button id="undoBtn" aria-label="元に戻す">↶</button><button id="setBtn" aria-label="設定">⚙</button></div>
 <div id="sheet"><div class="box" id="box"></div></div>
 <div id="rnm"><div class="box" style="width:min(420px,100%)"><h2 id="rnmT">見出し</h2>
  <input type="text" id="rnmIn" maxlength="20" style="width:100%;font-size:20px">
@@ -260,15 +260,17 @@ const FONTS=[
 ];
 const defPlayer=i=>({name:'プレイヤー'+(i+1),color:PALETTE[i%PALETTE.length],score:0,rounds:[]});
 let st={digits:3,font:2,customFont:'',bold:true,lines:true,neg:true,scale:100,rows:null,cols:null,
-  mode:'total',rounds:3,rdigits:2,subPct:30,totW:30,theme:'color',bigSub:false,tType:'turn',tH:0,tM:0,tS:30,tRotate:true,tSound:true,tWarn:3,tCenti:false,tBar:false,tFischer:false,tInc:5,tBzPat:'long',tBzHz:116,tBzLen:1.0,tBarDir:'auto',tCsPct:50,turnIdx:0,bigDelta:false,nameFont:'',nameScale:100,negRed:false,subStyle:'num',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
+  mode:'total',rounds:3,rdigits:2,subPct:30,totW:30,theme:'color',bigSub:false,kColor:'#d63a3a',tType:'turn',tH:0,tM:0,tS:30,tRotate:true,tSound:true,tWarn:5,tCenti:true,tBar:true,tFischer:false,tInc:5,tBzPat:'long',tBzHz:116,tBzLen:1.0,tBarDir:'auto',tCsPct:50,turnIdx:0,bigDelta:true,nameFont:'',nameScale:100,negRed:true,subStyle:'num',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.invert&&!s.theme)s.theme='white';if(s&&Array.isArray(s.players)){/* 保存データの版ごとのフォント番号の移行（古い版のときだけ1回だけ行う）。
    v4の版には読み込むたびに番号がずれる不具合があったので、v4で保存されたフォントは初期フォントに戻す */
  const v=+s.v||1;
  if(typeof s.font==='number'){if(v<2)s.font+=2;if(v<3&&s.font>=2)s.font+=8;if(v<4&&s.font===29)s.font=33;if(v===4)s.font=2;}
  /* v7：ブザーを参考音に合わせて作り直したので、高さは新しい初期値116Hzにそろえる。長さ・回数は前の初期値のままなら新しい初期値（1.0秒・1回）にする */
+ /* v8：初期値の見直し（中央表示・百分の一秒・バー・カウント5秒・マイナス赤）を1回だけ反映 */
+ if(v<8){Object.assign(s,{bigDelta:true,bigSub:false,tCenti:true,tBar:true,tBarDir:'auto',tWarn:5,negRed:true});}
  if(v<7){s.tBzHz=116;if(s.tBzLen===undefined||s.tBzLen===0.7)s.tBzLen=1.0;if(v<6&&s.tBzPat!=='long')s.tBzPat='long';}
  st=Object.assign(st,s);}}catch(e){}
-st.v=7;
+st.v=8;
 st.neg=true;  /* マイナス得点は常に許可（設定項目は廃止） */
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const undo=[];
@@ -709,7 +711,7 @@ function buzzer(force){if((!st.tSound&&!force)||!actx)return;try{
   g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.55,t+0.008);g.gain.setValueAtTime(0.55,e-0.025);g.gain.exponentialRampToValueAtTime(0.0001,e);g.connect(ws);
   [[hz,1],[hz*1.26,0.12]].forEach(([fr,v])=>{const o=actx.createOscillator(),og=actx.createGain();o.setPeriodicWave(buzzWave);o.frequency.value=fr;og.gain.value=v;o.connect(og);og.connect(g);o.start(t);o.stop(e+0.02);});});}catch(e){}}
 function tPlayer(){const n=st.players.length;if(tm.idx>=n||tm.idx<0)tm.idx=0;
- return (st.tType==='turn'&&st.tRotate)?st.players[tm.idx]:{name:st.tType==='turn'?'手番タイマー':'キッチンタイマー',color:theme()==='black'?'#d4d4da':theme()==='white'?'#444448':'#4a4a52'};}  /* プレイヤー切替なしの時の色（背景に合わせて見やすい灰色） */
+ return (st.tType==='turn'&&st.tRotate)?st.players[tm.idx]:st.tType==='kitchen'?{name:'キッチンタイマー',color:st.kColor||'#d63a3a'}:{name:st.tType==='turn'?'手番タイマー':'キッチンタイマー',color:theme()==='black'?'#d4d4da':theme()==='white'?'#444448':'#4a4a52'};}  /* プレイヤー切替なしの時の色（背景に合わせて見やすい灰色） */
 /* 時間表示：設定していない上の単位は最初から出さない（30秒設定なら「30」、5分なら「5:00」、1時間以上なら「1:00:00」）。
    百分の一秒は切り捨て表示で、別の大きさにできるよう本体と分けて返す */
 function fmtParts(ms){
@@ -1073,7 +1075,8 @@ function drawSettings(){
  <div class="row"><label>時間</label><input type="number" inputmode="numeric" id="sTH" min="0" max="23" value="${st.tH||0}" style="width:70px">時間
   <input type="number" inputmode="numeric" id="sTM" min="0" max="59" value="${st.tM||0}" style="width:70px">分
   <input type="number" inputmode="numeric" id="sTS" min="0" max="59" value="${st.tS||0}" style="width:70px">秒</div>
- <div class="row"><label>カウントダウン音</label>残り<input type="number" inputmode="numeric" id="sTWarn" min="0" max="60" value="${st.tWarn??3}" style="width:70px">秒から1秒ごと<span class="rng">（0で鳴らさない）</span></div>
+ <div class="row"><label>カウントダウン音</label>残り<input type="number" inputmode="numeric" id="sTWarn" min="0" max="60" value="${st.tWarn??5}" style="width:70px">秒から1秒ごと<span class="rng">（0で鳴らさない）</span></div>
+ <div class="row"><label>キッチンタイマーの色</label><div class="sw">${PALETTE.map(c=>`<i data-kc="${c}" style="background:${c}${c===(st.kColor||'#d63a3a')?';outline:3px solid #7fb2ff;outline-offset:2px':''}"></i>`).join('')}</div></div>
  ${advBtn('timer')}
  <div class="advg" data-g="timer"${advOpen.timer?'':' style="display:none"'}>
  <div class="row"><label>オプション</label>
@@ -1169,6 +1172,7 @@ function drawSettings(){
  box.querySelector('#sTotW').oninput=e=>{st.totW=+e.target.value;box.querySelector('#sTotWV').textContent=st.totW+'%';save();layout();};
  box.querySelector('#sSub').oninput=e=>{st.subPct=+e.target.value;box.querySelector('#sSubV').textContent=st.subPct+'%';save();layout();};
  box.querySelectorAll('[data-c]').forEach(x=>x.oninput=e=>{st.players[+x.dataset.c].color=e.target.value;save();});
+ box.querySelectorAll('[data-kc]').forEach(x=>x.onclick=()=>{st.kColor=x.dataset.kc;save();drawSettings();});
  box.querySelectorAll('[data-pc]').forEach(x=>x.onclick=()=>{st.players[+x.dataset.pc].color=x.dataset.col;save();drawSettings();});
  box.querySelectorAll('[data-n]').forEach(x=>x.oninput=e=>{st.players[+x.dataset.n].name=e.target.value;save();});
  box.querySelectorAll('[data-s]').forEach(x=>x.onchange=e=>{let v=parseInt(e.target.value,10);if(isNaN(v))v=0;
