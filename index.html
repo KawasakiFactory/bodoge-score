@@ -66,7 +66,7 @@ body.inv #bar{background:#fff}
 .sh.flash::after{opacity:.1;transition:none}
 /* 白い数字に影をつけて読みやすく（全プレイヤー共通） */
 .shadownum .ch,.rval.shadownum{text-shadow:0 0 .03em rgba(0,0,0,.55),0 .02em .09em rgba(0,0,0,.5),0 0 .18em rgba(0,0,0,.25)}
-.lightbg .lead .ch{opacity:.35}
+.lightbg .lead .ch{opacity:.07;color:#000!important;text-shadow:none!important}  /* 白などの明るい色：使っていない桁は他の色と同じく背景より少し違う色の薄い影絵に */
 /* 白など明るいプレイヤーカラーの背景に白い数字が乗る時だけ、影を濃くして読みやすく */
 .dkg .ch,.dkg .rval,.dkg .tdig,.dkg .sv,.dkg .name,.dkg .rname,.dkg .ckf,#bigd.dkg .bv,#bigd.dkg .bn{text-shadow:0 0 .03em rgba(255,255,255,.95),0 0 .07em rgba(255,255,255,.85),0 .02em .12em rgba(255,255,255,.7),0 0 .22em rgba(255,255,255,.45)!important}
 .dkg .lead .ch{opacity:.35}
