@@ -158,8 +158,8 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 /* スタートプレイヤー決定画面 */
 #stp{position:fixed;left:0;right:0;bottom:0;top:calc(52px + env(safe-area-inset-top));z-index:18;background:#141417;display:none;overflow:hidden;touch-action:none}
 #stp.on{display:block}
-#stpRing i{--bev:inset 0 .07em .1em rgba(255,255,255,.55),inset 0 -.09em .14em rgba(0,0,0,.45),inset 0 0 0 .03em rgba(0,0,0,.15);font-size:var(--fs,100px);box-shadow:var(--bev);
- background-image:radial-gradient(circle at 36% 30%,rgba(255,255,255,.42),rgba(255,255,255,.08) 38%,rgba(255,255,255,0) 55%),radial-gradient(circle at 60% 75%,rgba(0,0,0,0) 45%,rgba(0,0,0,.28) 100%);
+/* 上面は平らで、ふちだけ斜めに面取り（左上が明るく右下が暗い） */
+#stpRing i{--bev:inset .025em .035em 0 .025em rgba(255,255,255,.38),inset -.025em -.035em 0 .025em rgba(0,0,0,.38),inset 0 0 0 .065em rgba(0,0,0,.06);font-size:var(--fs,100px);box-shadow:var(--bev);
  position:absolute;border-radius:50%;transform:translate(-50%,-50%) scale(.94);border:3px solid rgba(255,255,255,.22);transition:transform .15s,filter .3s,box-shadow .15s}
 #stpRing i.sel{z-index:1;transform:translate(-50%,-50%) scale(1);border:9px solid #fff;box-shadow:var(--bev),0 0 0 5px rgba(255,255,255,.5),0 0 30px 14px rgba(255,255,255,.55)}
 #stp.spin #stpRing i:not(.sel){filter:brightness(.3) saturate(.6)}
@@ -1017,19 +1017,20 @@ function stpLayout(){if(!stpOn)return;const W=stpEl.clientWidth,H=stpEl.clientHe
  const gx=W/(nh-1),gy=H/(nv+1),R=Math.min(gx,gy)*0.48*0.8,D=R*2,m=0;
  /* 角の4色：中心を画面の内側へずらし、見えている面積を辺の半円（πR²/2）になるべく近づける。隣の円とは白ふちの分まで離す */
  const visA=(cx,cy)=>{let a=0;const n=40;for(let i=0;i<n;i++){const x=cx-R+(i+0.5)*2*R/n;if(x<0)continue;const h=Math.sqrt(Math.max(0,R*R-(x-cx)**2));a+=Math.max(0,Math.min(cy+h,1e9)-Math.max(cy-h,0))*2*R/n;}return a;};
- const target=Math.PI*R*R/2,gap=2*R+26;let best=[0,0],bs=1e18;
- for(let cx=0;cx<=R;cx+=R/24)for(let cy=0;cy<=R;cy+=R/24){if(Math.hypot(gx-cx,cy)<gap||Math.hypot(cx,gy-cy)<gap)continue;const d=Math.abs(visA(cx,cy)-target);if(d<bs){bs=d;best=[cx,cy];}}
+ /* 辺の円も中心を内側へ e だけ寄せて、見える面積を増やす。角の円はその面積に合わせる */
+ const e=R*0.3,target=visA(R,e)*0+(R*R*Math.acos(-e/R)+e*Math.sqrt(R*R-e*e)),gap=2*R+26;let best=[e,e],bs=1e18;
+ for(let cx=e;cx<=R*1.2;cx+=R/24)for(let cy=e;cy<=R*1.2;cy+=R/24){if(Math.hypot(gx-cx,cy-e)<gap||Math.hypot(cx-e,gy-cy)<gap)continue;const d=Math.abs(visA(cx,cy)-target);if(d<bs){bs=d;best=[cx,cy];}}
  const [ox,oy]=best,pts=[];
- for(let k=0;k<nh;k++)pts.push([k===0?ox:k===nh-1?W-ox:gx*k,k===0||k===nh-1?oy:0]);
- for(let k=1;k<=nv;k++)pts.push([W,gy*k]);
- for(let k=nh-1;k>=0;k--)pts.push([k===0?ox:k===nh-1?W-ox:gx*k,k===0||k===nh-1?H-oy:H]);
- for(let k=nv;k>=1;k--)pts.push([0,gy*k]);
+ for(let k=0;k<nh;k++)pts.push([k===0?ox:k===nh-1?W-ox:gx*k,k===0||k===nh-1?oy:e]);
+ for(let k=1;k<=nv;k++)pts.push([W-e,gy*k]);
+ for(let k=nh-1;k>=0;k--)pts.push([k===0?ox:k===nh-1?W-ox:gx*k,k===0||k===nh-1?H-oy:H-e]);
+ for(let k=nv;k>=1;k--)pts.push([e,gy*k]);
  stpRing.innerHTML='';stpBtns=[];stpOrder=[];
  pts.forEach(([x,y],k)=>{const ci=k,el=document.createElement('i');el.style.cssText=`left:${x}px;top:${y}px;width:${D}px;height:${D}px;background-color:${PALETTE[ci]};--fs:${D}px`;
   el.classList.toggle('lt',isLight(PALETTE[ci]));el.classList.toggle('win',stpWin===ci);el.classList.toggle('sel',stpSel.has(ci));
   el.addEventListener('pointerdown',e=>{e.preventDefault();if(stpBusy)return;audioInit();stpSel.has(ci)?stpSel.delete(ci):stpSel.add(ci);el.classList.toggle('sel',stpSel.has(ci));stpGoTxt();});
   stpRing.appendChild(el);stpBtns[ci]=el;stpOrder.push(ci);});
- const iw=W-2*(R+14),ih=H-2*(R+14);
+ const iw=W-2*(R+e+14),ih=H-2*(R+e+14);
  const bw=Math.min(iw,ih,340);const gw=Math.max(120,Math.min(bw*1.25,iw-10)),gh=Math.max(90,Math.min(bw*0.75,ih*0.6));stpRes.style.left=(W-iw)/2+'px';stpRes.style.top=(H-ih)/2+'px';stpRes.style.width=iw+'px';stpRes.style.height=ih+'px';
  stpRes.dataset.iw=iw;stpRes.dataset.ih=ih;stpFit();
  stpGo.style.width=gw+'px';stpClr.style.top=(H/2+gh/2+Math.min(24,ih*0.06))+'px';stpClr.style.fontSize=Math.max(12,Math.min(16,gw/14))+'px';stpGo.style.height=gh+'px';stpGo.style.fontSize=Math.max(15,Math.min(gw/8.2,gh/4.4))+'px';stpGoTxt();}
