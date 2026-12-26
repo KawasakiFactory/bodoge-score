@@ -167,7 +167,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 #stpRing i.sel{z-index:1;transform:translate(-50%,-50%) scale(.95);--bevp:inset .035em .05em .07em .02em rgba(0,0,0,.5),inset -.02em -.03em .02em .01em rgba(255,255,255,.28);
  box-shadow:var(--bevp),0 0 0 5px var(--g),0 0 40px 26px var(--g),0 0 110px 60px color-mix(in srgb,var(--g) 55%,transparent)}
 #stp.mv #stpRing i{transition:left .6s cubic-bezier(.3,.9,.3,1),top .6s cubic-bezier(.3,.9,.3,1),width .6s,height .6s,font-size .6s,filter .3s}
-#stp.spin #stpRing i:not(.sel){filter:brightness(.12) saturate(.4)}
+#stp.spin #stpRing i:not(.sel){filter:brightness(.12) saturate(.4);z-index:0}  /* 抽選中は候補の色より下に */
 /* ルーレット中：候補は光彩なし、今当たっている1つだけ派手に光らせる */
 #stp.spin #stpRing i.sel:not(.hi){box-shadow:var(--bevp);filter:none}
 #stp.spin #stpGo{display:none}
@@ -244,7 +244,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.26-5';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.26-6';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
