@@ -173,8 +173,8 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 #stp.spin #stpGo{display:none}
 #stpRing i.hi{z-index:3;transform:translate(-50%,-50%) scale(1.12);border:8px solid #fff;box-shadow:var(--bev),0 0 0 6px #fff,0 0 44px 26px rgba(255,255,255,.9)}
 #stpRing i.lt{border-color:rgba(0,0,0,.35)}
-#stpGo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:0;border-radius:26px;background:#f2f2f2;color:#111;font-weight:900;letter-spacing:.06em;line-height:1.12;text-align:center;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 30px rgba(0,0,0,.6)}
-#stpGo:active{transform:translate(-50%,-50%) scale(.96)}
+#stpGo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:0;border-radius:26px;background:linear-gradient(180deg,#ffffff 0%,#ececef 55%,#d6d6dc 100%);color:#111;font-weight:900;letter-spacing:.06em;line-height:1.12;text-align:center;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 3px 0 rgba(255,255,255,.95),inset 0 -5px 0 rgba(0,0,0,.13),inset 0 0 0 1px rgba(0,0,0,.08),0 9px 0 #8e8e96,0 10px 0 #6e6e76,0 16px 30px rgba(0,0,0,.65)}  /* 立体的なボタン：上面に光、下側に厚み */
+#stpGo:active{transform:translate(-50%,calc(-50% + 7px));box-shadow:inset 0 3px 0 rgba(255,255,255,.9),inset 0 -3px 0 rgba(0,0,0,.13),inset 0 0 0 1px rgba(0,0,0,.08),0 2px 0 #8e8e96,0 3px 0 #6e6e76,0 6px 14px rgba(0,0,0,.6)}
 #stpGo.off{opacity:.35}
 #stp.spin #stpGo{opacity:.25;pointer-events:none}
 #stp{transition:background-color .45s}
@@ -244,7 +244,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.26-8';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.27-1';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -1042,7 +1042,7 @@ function stpLayout(){if(!stpOn)return;const W=stpEl.clientWidth,H=stpEl.clientHe
  const gw=Math.max(110,Math.min(iw*0.92,340)),gh=Math.max(80,Math.min(ih*0.66,gw*0.6));stpRes.style.left=(W-iw)/2+'px';stpRes.style.top=(H-ih)/2+'px';stpRes.style.width=iw+'px';stpRes.style.height=ih+'px';
  stpRes.dataset.iw=iw;stpRes.dataset.ih=ih;stpFit();
  if(stpCirc)stpToCircle(false);
- stpGo.style.width=gw+'px';stpGo.style.top=(H/2-Math.min(22,ih*0.08))+'px';stpClr.style.top=(H/2-Math.min(22,ih*0.08)+gh/2+Math.min(16,ih*0.05))+'px';stpClr.style.fontSize=Math.max(12,Math.min(16,gw/14))+'px';stpGo.style.height=gh+'px';stpGo.style.fontSize=Math.max(15,Math.min(gw/8.2,gh/4.4))+'px';stpGoTxt();}
+ stpGo.style.width=gw+'px';stpGo.style.top=(H/2-Math.min(22,ih*0.08))+'px';stpClr.style.top=(H/2-Math.min(22,ih*0.08)+gh/2+12+Math.min(16,ih*0.05))+'px';stpClr.style.fontSize=Math.max(12,Math.min(16,gw/14))+'px';stpGo.style.height=gh+'px';stpGo.style.fontSize=Math.max(16,Math.min(gw/5.6,gh/3.1))+'px';stpGoTxt();}
 /* 結果の文字の大きさ：内側の空きに色の名前が収まる最大の大きさ */
 /* DECIDEを押したら、選ばれた色だけ画面中央の大きな円の円周上に、等間隔で並べる（並び順は画面の周りと同じ時計回り、先頭は真上） */
 function stpToCircle(anim){const W=stpEl.clientWidth,H=stpEl.clientHeight,seq=stpOrder.filter(c=>stpSel.has(c)),N=seq.length;if(N<2)return;
@@ -1057,7 +1057,7 @@ function stpToCircle(anim){const W=stpEl.clientWidth,H=stpEl.clientHeight,seq=st
 function stpFit(){const iw=+stpRes.dataset.iw||300,ih=+stpRes.dataset.ih||300,n=stpRes.querySelector('.l2').textContent.length||4;
  stpRes.style.fontSize=Math.max(22,Math.min(ih/2.5,iw/Math.max(4.7,n*0.78)))+'px';}
 function stpGoTxt(){const n=stpSel?stpSel.size:0;stpGo.classList.toggle('off',n<2);
- stpGo.innerHTML=n<2?'SELECT<br>YOUR<br>COLORS':'DECIDE THE<br>START<br>PLAYER';}
+ stpGo.innerHTML='START<br>PLAYER?';}
 function stpTone(f,d,v=0.16,type='square'){if(!st.tSound||!actx)return;try{const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;
  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+d+0.02);}catch(e){}}
 stpGo.addEventListener('click',()=>{if(stpBusy)return;audioInit();
