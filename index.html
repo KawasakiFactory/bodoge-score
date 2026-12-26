@@ -244,7 +244,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.26-7';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.26-8';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -1032,11 +1032,9 @@ function stpLayout(){if(!stpOn)return;const W=stpEl.clientWidth,H=stpEl.clientHe
  const cells=[];for(let c=0;c<cols;c++)cells.push([c,0]);for(let r=1;r<rows-1;r++)cells.push([cols-1,r]);
  for(let c=cols-1;c>=0;c--)cells.push([c,rows-1]);for(let r=rows-2;r>=1;r--)cells.push([0,r]);
  const pts=cells.map(([c,r])=>[cw*(c+0.5),ch*(r+0.5)]);const nh=cols,nv=rows-2;
- /* 色は左上から読む順（①②③④／⑤　⑥…）に割り当てる */
- const rm=cells.map((x,i)=>i).sort((a,b)=>cells[a][1]-cells[b][1]||cells[a][0]-cells[b][0]),colOf=[];rm.forEach((ki,n)=>colOf[ki]=n);
  stpRing.innerHTML='';stpBtns=[];stpOrder=[];
  const corner=new Set();
- pts.forEach(([x,y],k)=>{const ci=colOf[k],el=document.createElement('i'),dd=corner.has(k)?Rc*2:D;el.style.cssText=`left:${x}px;top:${y}px;width:${dd}px;height:${dd}px;background-color:${PALETTE[ci]};--fs:${dd}px;--g:${ci===11?'#8d8d99':PALETTE[ci]}`;stpEdge[ci]={x,y,d:dd};
+ pts.forEach(([x,y],k)=>{const ci=k,el=document.createElement('i'),dd=corner.has(k)?Rc*2:D;el.style.cssText=`left:${x}px;top:${y}px;width:${dd}px;height:${dd}px;background-color:${PALETTE[ci]};--fs:${dd}px;--g:${ci===11?'#8d8d99':PALETTE[ci]}`;stpEdge[ci]={x,y,d:dd};
   el.classList.toggle('lt',isLight(PALETTE[ci]));el.classList.toggle('win',stpWin===ci);el.classList.toggle('sel',stpSel.has(ci));
   el.addEventListener('pointerdown',e=>{e.preventDefault();if(stpBusy)return;audioInit();stpSel.has(ci)?stpSel.delete(ci):stpSel.add(ci);el.classList.toggle('sel',stpSel.has(ci));stpGoTxt();});
   stpRing.appendChild(el);stpBtns[ci]=el;stpOrder.push(ci);});
@@ -1069,12 +1067,12 @@ stpGo.addEventListener('click',()=>{if(stpBusy)return;audioInit();
 function stpSpin(seq){
  const r=new Uint32Array(1);crypto.getRandomValues(r);const win=r[0]%seq.length;
  /* 約3秒：最初は速く、だんだん遅くして当たりの色で止める */
- /* 最初の1.5秒は速い回転からだんだん減速。そのあと「ゆっくりフェイズ」：0.25秒間隔でM＝3〜6コマ（ランダム）進んで止まる。
+ /* 最初の1秒は速い回転からだんだん減速。そのあと「ゆっくりフェイズ」：0.25秒間隔でM＝3〜6コマ（ランダム）進んで止まる。
     10%の確率で、止まったと思ったら少し間をおいて1コマ戻る（戻った先が当たり） */
  const N=seq.length,rr=new Uint32Array(2);crypto.getRandomValues(rr);const M=3+rr[0]%4,bI=250,back=rr[1]%10===0;
  const stopAt=back?win+1:win;
  const nA=12+((((stopAt-12-M)%N)+N)%N);   /* 合計の移動数 nA+M が止まる位置に合うように */
- let lo=0.5,hi=0.999;for(let it=0;it<50;it++){const q=(lo+hi)/2;let sm=0;for(let j=0;j<nA;j++)sm+=bI*Math.pow(q,nA-j);sm>1500?hi=q:lo=q;}
+ let lo=0.5,hi=0.999;for(let it=0;it<50;it++){const q=(lo+hi)/2;let sm=0;for(let j=0;j<nA;j++)sm+=bI*Math.pow(q,nA-j);sm>1000?hi=q:lo=q;}
  const ivs=[];for(let j=0;j<nA;j++)ivs.push(bI*Math.pow((lo+hi)/2,nA-j));for(let j=0;j<M;j++)ivs.push(bI);
  const steps=ivs.length+1;let k=0;
  stpBusy=true;stpEl.classList.add('spin');
