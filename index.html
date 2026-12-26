@@ -158,10 +158,10 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 /* スタートプレイヤー決定画面 */
 #stp{position:fixed;left:0;right:0;bottom:0;top:calc(52px + env(safe-area-inset-top));z-index:18;background:#141417;display:none;overflow:hidden;touch-action:none}
 #stp.on{display:block}
-#stpRing i{position:absolute;border-radius:50%;transform:translate(-50%,-50%) scale(.86);border:3px solid rgba(255,255,255,.22);transition:transform .15s,filter .3s,box-shadow .15s}
-#stpRing i.sel{transform:translate(-50%,-50%) scale(1);border:5px solid #fff;box-shadow:0 0 0 4px rgba(255,255,255,.55),0 0 26px 12px rgba(255,255,255,.55)}
+#stpRing i{position:absolute;border-radius:50%;transform:translate(-50%,-50%) scale(.94);border:3px solid rgba(255,255,255,.22);transition:transform .15s,filter .3s,box-shadow .15s}
+#stpRing i.sel{z-index:1;transform:translate(-50%,-50%) scale(1);border:6px solid #fff;box-shadow:0 0 0 4px rgba(255,255,255,.55),0 0 26px 12px rgba(255,255,255,.55)}
 #stp.spin #stpRing i:not(.sel){filter:brightness(.3) saturate(.6)}
-#stpRing i.hi{transform:translate(-50%,-50%) scale(1.22);box-shadow:0 0 0 6px #fff,0 0 40px 14px rgba(255,255,255,.75);transition:none}
+#stpRing i.hi{z-index:2;transform:translate(-50%,-50%) scale(1.06);box-shadow:0 0 0 6px #fff,0 0 40px 14px rgba(255,255,255,.75);transition:none}
 #stpRing i.lt{border-color:rgba(0,0,0,.35)}
 #stpRing i.sel.lt{border-color:#fff}
 #stpGo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:0;border-radius:26px;background:#f2f2f2;color:#111;font-weight:900;letter-spacing:.06em;line-height:1.12;text-align:center;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 30px rgba(0,0,0,.6)}
@@ -180,7 +180,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 #stp.done #stpRing i{pointer-events:none}
 #stp.done #stpRing i:not(.win){filter:brightness(.3) saturate(.6);box-shadow:none}
 #stp.done #stpRing i.win.lt{border-color:#222;box-shadow:0 0 0 5px rgba(0,0,0,.6),0 0 34px 16px rgba(0,0,0,.45)}
-#stpRing i.win{transform:translate(-50%,-50%) scale(1.15);border:5px solid #fff;box-shadow:0 0 0 5px rgba(255,255,255,.7),0 0 34px 16px rgba(255,255,255,.7)}
+#stpRing i.win{z-index:2;transform:translate(-50%,-50%) scale(1.06);border:5px solid #fff;box-shadow:0 0 0 5px rgba(255,255,255,.7),0 0 34px 16px rgba(255,255,255,.7)}
 #stpRes .l1{font-size:.5em}
 #stpRes .l2{font-size:1em;line-height:1.05;margin:.06em 0 .1em}
 #stpRes .l3{font-size:.2em;margin-top:1.2em;font-weight:800;opacity:.9}
@@ -1010,21 +1010,21 @@ function stpOpen(){if(stpOn&&!stpEl.classList.contains('done'))return;
 function stpClose(){stpOn=false;stpBusy=false;stpEl.classList.remove('on','done','spin');stpEl.style.background='';}
 /* 12個を長方形の周りに並べる。横長なら上下に多く、縦長なら左右に多く。順番は左上から時計回り */
 function stpLayout(){if(!stpOn)return;const W=stpEl.clientWidth,H=stpEl.clientHeight;if(!W||!H)return;
- let nh=Math.round(6*W/(W+H));nh=Math.max(1,Math.min(5,nh));const nv=6-nh;
- const D=Math.min(Math.min(W,H)*0.17,(W-24)/(nh+0.4),(H-24)/(nv+2.4),150),m=D*0.5+14;
- const pts=[];const x0=m,x1=W-m,y0=m,y1=H-m;
- const lerp=(a,b,n,k)=>n===1?(a+b)/2:a+(b-a)*k/(n-1);
- for(let k=0;k<nh;k++)pts.push([lerp(x0+D*0.6,x1-D*0.6,nh,k),y0]);
- for(let k=0;k<nv;k++)pts.push([x1,lerp(y0,y1,nv+2,k+1)]);
- for(let k=0;k<nh;k++)pts.push([lerp(x1-D*0.6,x0+D*0.6,nh,k),y1]);
- for(let k=0;k<nv;k++)pts.push([x0,lerp(y1,y0,nv+2,k+1)]);
+ /* 円の中心を画面の縁に置き、大きな半円（角は扇形）を並べる。上下の辺は角も含めてnh個、左右の辺は角を除いてnv個。左上から時計回り */
+ let nh=W>=H*1.25?4:3;const nv=6-nh;
+ const gx=W/(nh-1),gy=H/(nv+1),R=Math.min(gx,gy)*0.48,D=R*2,m=0;
+ const pts=[];
+ for(let k=0;k<nh;k++)pts.push([gx*k,0]);
+ for(let k=1;k<=nv;k++)pts.push([W,gy*k]);
+ for(let k=nh-1;k>=0;k--)pts.push([gx*k,H]);
+ for(let k=nv;k>=1;k--)pts.push([0,gy*k]);
  stpRing.innerHTML='';stpBtns=[];stpOrder=[];
  pts.forEach(([x,y],k)=>{const ci=k,el=document.createElement('i');el.style.cssText=`left:${x}px;top:${y}px;width:${D}px;height:${D}px;background:${PALETTE[ci]}`;
   el.classList.toggle('lt',isLight(PALETTE[ci]));el.classList.toggle('win',stpWin===ci);el.classList.toggle('sel',stpSel.has(ci));
   el.addEventListener('pointerdown',e=>{e.preventDefault();if(stpBusy)return;audioInit();stpSel.has(ci)?stpSel.delete(ci):stpSel.add(ci);el.classList.toggle('sel',stpSel.has(ci));stpGoTxt();});
   stpRing.appendChild(el);stpBtns[ci]=el;stpOrder.push(ci);});
- const bw=Math.min(W-2*(D+m)-10,H-2*(D+m)-10,340);const gw=Math.max(120,Math.min(bw*1.25,W-2*(D+m)-10)),gh=Math.max(90,Math.min(bw*0.75,H-2*(D+m)-10));
- const iw=W-2*(m+D*0.6+12),ih=H-2*(m+D*0.6+12);stpRes.style.left=(W-iw)/2+'px';stpRes.style.top=(H-ih)/2+'px';stpRes.style.width=iw+'px';stpRes.style.height=ih+'px';
+ const iw=W-2*(R+14),ih=H-2*(R+14);
+ const bw=Math.min(iw,ih,340);const gw=Math.max(120,Math.min(bw*1.25,iw-10)),gh=Math.max(90,Math.min(bw*0.75,ih*0.6));stpRes.style.left=(W-iw)/2+'px';stpRes.style.top=(H-ih)/2+'px';stpRes.style.width=iw+'px';stpRes.style.height=ih+'px';
  stpRes.dataset.iw=iw;stpRes.dataset.ih=ih;stpFit();
  stpGo.style.width=gw+'px';stpClr.style.top=(H/2+gh/2+Math.min(24,ih*0.06))+'px';stpClr.style.fontSize=Math.max(12,Math.min(16,gw/14))+'px';stpGo.style.height=gh+'px';stpGo.style.fontSize=Math.max(15,Math.min(gw/8.2,gh/4.4))+'px';stpGoTxt();}
 /* 結果の文字の大きさ：内側の空きに色の名前が収まる最大の大きさ */
@@ -1038,9 +1038,10 @@ stpGo.addEventListener('click',()=>{if(stpBusy)return;audioInit();
  const seq=stpOrder.filter(c=>stpSel.has(c));if(seq.length<2)return;
  const r=new Uint32Array(1);crypto.getRandomValues(r);const win=r[0]%seq.length;
  /* 約3秒：最初は速く、だんだん遅くして当たりの色で止める */
- const N=seq.length,steps=Math.max(18,N*Math.ceil(22/N))+win+1;let k=0,t=0;const ivs=[];
- for(let i=0;i<steps;i++){const p=i/(steps-1);ivs.push(45+330*Math.pow(p,3));}
- const sc=3000/ivs.reduce((a,b)=>a+b,0);
+ /* 2.5秒：最後の約1秒は大きく減速して2〜3コマだけ進む */
+ const N=seq.length,steps=18+(((win-18)%N)+N)%N+1;let k=0,t=0;const ivs=[];
+ for(let i=0;i<steps;i++){const p=i/(steps-1);ivs.push(30+800*Math.pow(p,5));}
+ const sc=2500/ivs.slice(0,-1).reduce((a,b)=>a+b,0);
  stpBusy=true;stpEl.classList.add('spin');
  const step=()=>{stpBtns.forEach(b=>b&&b.classList.remove('hi'));const c=seq[k%N];stpBtns[c].classList.add('hi');stpTone(1200,0.03,0.08);
   if(k===steps-1){setTimeout(()=>stpShow(c),450);return;}t=ivs[k]*sc;k++;setTimeout(step,t);};
