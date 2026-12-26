@@ -236,6 +236,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
+const APP_VER='2026.12.26-1';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -1103,7 +1104,7 @@ function drawSettings(){
  const rr=rangeOf(st.rdigits),isR=st.mode==='round',isS=st.mode==='sub';
  const step=(m,v,p)=>`<div class="step"><button class="sq" data-a="${m}">−</button><b>${v}</b><button class="sq" data-a="${p}">+</button></div>`;
  box.innerHTML=`
- <h2>設定<button id="sClose">閉じる</button></h2>
+ <h2>設定<span style="font-size:11px;color:#777;font-weight:400;margin-left:10px">版 ${APP_VER}</span><button id="sClose">閉じる</button></h2>
  <div class="row"><label>人数</label>${step('pm',st.players.length,'pp')}</div>
  <div class="sec">合計モード</div>
  <div class="row"><label>並び（縦×横）</label>${step('rm',g.r,'rp')}<span style="font-size:20px">×</span>${step('cm',g.c,'cp')}
@@ -1242,7 +1243,7 @@ document.addEventListener('touchend',e=>{const t=e.target;
 board.addEventListener('touchstart',e=>{e.preventDefault();},{passive:false});
 ['gesturestart','gesturechange','dblclick'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
 /* オフライン起動用（Netlifyなど https で公開している時だけ） */
-try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update&&r.update()).catch(()=>{});}catch(e){}
 build();
 })();
 </script>
