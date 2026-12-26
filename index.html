@@ -167,7 +167,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 #stpRing i.sel{z-index:1;transform:translate(-50%,-50%) scale(.95);--bevp:inset .035em .05em .07em .02em rgba(0,0,0,.5),inset -.02em -.03em .02em .01em rgba(255,255,255,.28);
  box-shadow:var(--bevp),0 0 0 5px var(--g),0 0 40px 26px var(--g),0 0 110px 60px color-mix(in srgb,var(--g) 55%,transparent)}
 #stp.mv #stpRing i{transition:left .6s cubic-bezier(.3,.9,.3,1),top .6s cubic-bezier(.3,.9,.3,1),width .6s,height .6s,font-size .6s,filter .3s}
-#stp.spin #stpRing i:not(.sel){filter:brightness(.12) saturate(.4);z-index:0}  /* 抽選中は候補の色より下に */
+#stp.spin #stpRing i:not(.sel){opacity:0;z-index:0;transition:opacity .3s}  /* 抽選中は選ばれなかった色を消す（円に並んだ候補と重ならないように） */
 /* ルーレット中：候補は光彩なし、今当たっている1つだけ派手に光らせる */
 #stp.spin #stpRing i.sel:not(.hi){box-shadow:var(--bevp);filter:none}
 #stp.spin #stpGo{display:none}
@@ -244,7 +244,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.26-6';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.26-7';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -1024,36 +1024,27 @@ function stpOpen(){if(stpOn&&!stpEl.classList.contains('done'))return;
  stpWin=-1;stpCirc=false;stpEl.classList.remove('done','spin','mv');stpEl.style.background='';stpEl.classList.add('on');stpLayout();build();
  board.style.visibility='hidden';  /* 下の得点画面が一瞬見えたり、裏で描き直して重くなったりしないように隠す */}
 function stpClose(){stpOn=false;stpBusy=false;stpCirc=false;stpEl.classList.remove('on','done','spin','mv');stpEl.style.background='';board.style.visibility='';}
-/* 12個を長方形の周りに並べる。横長なら上下に多く、縦長なら左右に多く。順番は左上から時計回り */
+/* 12色を格子に並べ、中央は空けてボタンを置く。横長は5×3、縦長は3×5、正方形に近ければ4×4（中央2×2が空き）。
+   並び順は外周を左上から時計回り（座っている順に近くなるように） */
 function stpLayout(){if(!stpOn)return;const W=stpEl.clientWidth,H=stpEl.clientHeight;if(!W||!H)return;
- /* 円の中心を画面の縁に置き、大きな半円（角は扇形）を並べる。上下の辺は角も含めてnh個、左右の辺は角を除いてnv個。左上から時計回り */
- let nh=W>=H*1.25?4:3;const nv=6-nh;
- const gx=W/(nh-1),gy=H/(nv+1),R0=Math.min(gx,gy)*0.48*0.8;
- const visA=(cx,cy,r)=>{let a=0;const n=40;for(let i=0;i<n;i++){const x=cx-r+(i+0.5)*2*r/n;if(x<0)continue;const h=Math.sqrt(Math.max(0,r*r-(x-cx)**2));a+=Math.max(0,cy+h-Math.max(cy-h,0))*2*r/n;}return a;};
- /* 12色とも同じ大きさ。辺の円は中心を縁から内側へ e（半径の30%）寄せる。角の円は、見える面積が辺の円の1.3倍になるところまで内側へ寄せる。
-    隣の円と白ふちの分まで離して寄せきれないときは、全部の円を少しずつ小さくして（最小60%）寄せられる大きさを探す */
- let R,e,best;
- for(let f=1;f>=0.6-1e-9;f-=0.025){R=R0*f;e=R*0.3;const target=(R*R*Math.acos(-e/R)+e*Math.sqrt(R*R-e*e))*1.3,gap=2*R+20;
-  let bs=1e18,ba=0;best=[e,e];
-  for(let cx=e;cx<=R*1.6;cx+=R/24)for(let cy=e;cy<=R*1.6;cy+=R/24){if(Math.hypot(gx-cx,cy-e)<gap||Math.hypot(cx-e,gy-cy)<gap)continue;const a=visA(cx,cy,R),d=Math.abs(a-target);if(d<bs){bs=d;ba=a;best=[cx,cy];}}
-  if(ba>=target*0.95)break;}
- const D=R*2,m=0;best.push(R);
- const [ox,oy,Rc]=best,pts=[];
- for(let k=0;k<nh;k++)pts.push([k===0?ox:k===nh-1?W-ox:gx*k,k===0||k===nh-1?oy:e]);
- for(let k=1;k<=nv;k++)pts.push([W-e,gy*k]);
- for(let k=nh-1;k>=0;k--)pts.push([k===0?ox:k===nh-1?W-ox:gx*k,k===0||k===nh-1?H-oy:H-e]);
- for(let k=nv;k>=1;k--)pts.push([e,gy*k]);
+ const ar=W/H,[cols,rows]=ar>1.35?[5,3]:ar<0.74?[3,5]:[4,4];
+ const cw=W/cols,ch=H/rows,D=Math.min(cw,ch)*0.8,R=D/2,Rc=R,e=0;
+ const cells=[];for(let c=0;c<cols;c++)cells.push([c,0]);for(let r=1;r<rows-1;r++)cells.push([cols-1,r]);
+ for(let c=cols-1;c>=0;c--)cells.push([c,rows-1]);for(let r=rows-2;r>=1;r--)cells.push([0,r]);
+ const pts=cells.map(([c,r])=>[cw*(c+0.5),ch*(r+0.5)]);const nh=cols,nv=rows-2;
+ /* 色は左上から読む順（①②③④／⑤　⑥…）に割り当てる */
+ const rm=cells.map((x,i)=>i).sort((a,b)=>cells[a][1]-cells[b][1]||cells[a][0]-cells[b][0]),colOf=[];rm.forEach((ki,n)=>colOf[ki]=n);
  stpRing.innerHTML='';stpBtns=[];stpOrder=[];
- const corner=new Set([0,nh-1,nh+nv,2*nh+nv-1]);
- pts.forEach(([x,y],k)=>{const ci=k,el=document.createElement('i'),dd=corner.has(k)?Rc*2:D;el.style.cssText=`left:${x}px;top:${y}px;width:${dd}px;height:${dd}px;background-color:${PALETTE[ci]};--fs:${dd}px;--g:${ci===11?'#8d8d99':PALETTE[ci]}`;stpEdge[ci]={x,y,d:dd};
+ const corner=new Set();
+ pts.forEach(([x,y],k)=>{const ci=colOf[k],el=document.createElement('i'),dd=corner.has(k)?Rc*2:D;el.style.cssText=`left:${x}px;top:${y}px;width:${dd}px;height:${dd}px;background-color:${PALETTE[ci]};--fs:${dd}px;--g:${ci===11?'#8d8d99':PALETTE[ci]}`;stpEdge[ci]={x,y,d:dd};
   el.classList.toggle('lt',isLight(PALETTE[ci]));el.classList.toggle('win',stpWin===ci);el.classList.toggle('sel',stpSel.has(ci));
   el.addEventListener('pointerdown',e=>{e.preventDefault();if(stpBusy)return;audioInit();stpSel.has(ci)?stpSel.delete(ci):stpSel.add(ci);el.classList.toggle('sel',stpSel.has(ci));stpGoTxt();});
   stpRing.appendChild(el);stpBtns[ci]=el;stpOrder.push(ci);});
- const iw=W-2*(R+e+14),ih=H-2*(R+e+14);
- const bw=Math.min(iw,ih,340);const gw=Math.max(120,Math.min(bw*1.25,iw-10)),gh=Math.max(90,Math.min(bw*0.75,ih*0.6));stpRes.style.left=(W-iw)/2+'px';stpRes.style.top=(H-ih)/2+'px';stpRes.style.width=iw+'px';stpRes.style.height=ih+'px';
+ const iw=W-2*cw-16,ih=H-2*ch-16;
+ const gw=Math.max(110,Math.min(iw*0.92,340)),gh=Math.max(80,Math.min(ih*0.66,gw*0.6));stpRes.style.left=(W-iw)/2+'px';stpRes.style.top=(H-ih)/2+'px';stpRes.style.width=iw+'px';stpRes.style.height=ih+'px';
  stpRes.dataset.iw=iw;stpRes.dataset.ih=ih;stpFit();
  if(stpCirc)stpToCircle(false);
- stpGo.style.width=gw+'px';stpClr.style.top=(H/2+gh/2+Math.min(24,ih*0.06))+'px';stpClr.style.fontSize=Math.max(12,Math.min(16,gw/14))+'px';stpGo.style.height=gh+'px';stpGo.style.fontSize=Math.max(15,Math.min(gw/8.2,gh/4.4))+'px';stpGoTxt();}
+ stpGo.style.width=gw+'px';stpGo.style.top=(H/2-Math.min(22,ih*0.08))+'px';stpClr.style.top=(H/2-Math.min(22,ih*0.08)+gh/2+Math.min(16,ih*0.05))+'px';stpClr.style.fontSize=Math.max(12,Math.min(16,gw/14))+'px';stpGo.style.height=gh+'px';stpGo.style.fontSize=Math.max(15,Math.min(gw/8.2,gh/4.4))+'px';stpGoTxt();}
 /* 結果の文字の大きさ：内側の空きに色の名前が収まる最大の大きさ */
 /* DECIDEを押したら、選ばれた色だけ画面中央の大きな円の円周上に、等間隔で並べる（並び順は画面の周りと同じ時計回り、先頭は真上） */
 function stpToCircle(anim){const W=stpEl.clientWidth,H=stpEl.clientHeight,seq=stpOrder.filter(c=>stpSel.has(c)),N=seq.length;if(N<2)return;
