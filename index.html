@@ -187,6 +187,9 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 #stpRing i.win{z-index:2;transform:translate(-50%,-50%) scale(1.06);border:9px solid #fff;box-shadow:var(--bev),0 0 0 6px rgba(255,255,255,.7),0 0 38px 18px rgba(255,255,255,.7)}
 #stpRes .l1{font-size:.5em}
 #stpRes .l2{font-size:1em;line-height:1.05;margin:.06em 0 .1em}
+#stpAgain{pointer-events:auto;margin-top:1.1em;font-size:.2em;font-weight:900;letter-spacing:.08em;color:inherit;text-shadow:inherit;background:rgba(0,0,0,.18);border:.12em solid currentColor;border-radius:999px;padding:.55em 1.6em;box-shadow:0 0 .4em rgba(0,0,0,.35)}
+#stpRes.dkg #stpAgain{background:rgba(255,255,255,.25);box-shadow:0 0 .4em rgba(255,255,255,.5)}
+#stpAgain:active{transform:scale(.95)}
 #stpRes .l3{font-size:.2em;margin-top:1.2em;font-weight:800;opacity:.9}
 #stpFl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 
@@ -226,7 +229,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 </head>
 <body>
 <div id="board"></div>
-<div id="bar"></div><div id="stp"><div id="stpRing"></div><button id="stpGo"></button><button id="stpClr">RESET COLORS</button><div id="stpRes"><div class="l1">START PLAYER</div><div class="l2"></div><div class="l3">TAP TO START THE GAME</div></div><div id="stpFl"></div></div>
+<div id="bar"></div><div id="stp"><div id="stpRing"></div><button id="stpGo"></button><button id="stpClr">RESET COLORS</button><div id="stpRes"><div class="l1">START PLAYER</div><div class="l2"></div><div class="l3">TAP TO START THE GAME</div><button id="stpAgain">SPIN AGAIN</button></div><div id="stpFl"></div></div>
 <div id="bigw"><div id="bigd"><div class="band"><span class="bn"></span><span class="bv"></span></div></div></div>
 <div id="ctrl"><div class="mode" id="modeSw"><button data-m="stp">スタP</button><button data-m="total">合計</button><button data-m="round"><span class="lf">ラウンド</span><span class="ls">R</span></button><button data-m="sub">サブ</button><button data-m="kitchen">キッチン<span class="lf">⏱</span></button><button data-m="turn">手番<span class="lf">⏱</span></button><button data-m="clock"><span class="lf">持ち時間⏱</span><span class="ls">持時間</span></button></div><button id="playBtn" aria-label="スタート／一時停止" style="display:none">▶</button><button id="resetBtn" aria-label="点数リセット">0</button><button id="undoBtn" aria-label="元に戻す">↶</button><button id="setBtn" aria-label="設定">⚙</button></div>
 <div id="sheet"><div class="box" id="box"></div></div>
@@ -236,7 +239,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.26-1';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.26-2';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -1080,6 +1083,11 @@ function stpShow(c){const col=PALETTE[c],light=isLight(col);
  try{stpFl.animate([{opacity:.45},{opacity:0}],{duration:600,easing:'ease-out'});}catch(e){}
  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>stpTone(f,i===3?0.5:0.14,0.14,'triangle'),i*110));
  setTimeout(()=>{stpBusy=false;},700);}
+/* 再抽選：同じ候補のままもう一度ルーレットを回す */
+const stpAgain=document.getElementById('stpAgain');
+stpAgain.addEventListener('pointerdown',e=>{e.stopPropagation();});
+stpAgain.addEventListener('click',e=>{e.stopPropagation();if(stpBusy)return;stpWin=-1;stpBtns.forEach(b=>b&&b.classList.remove('win','hi'));
+ stpEl.classList.remove('done');stpEl.style.background='';stpGo.click();});
 stpEl.addEventListener('pointerdown',e=>{if(!stpEl.classList.contains('done'))return;e.preventDefault();if(stpBusy)return;stpClose();build();});
 addEventListener('resize',()=>requestAnimationFrame(stpLayout));
 
