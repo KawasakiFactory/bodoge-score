@@ -162,7 +162,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 #stpRing i{--bev:inset .025em .035em 0 .025em rgba(255,255,255,.38),inset -.025em -.035em 0 .025em rgba(0,0,0,.38),inset 0 0 0 .065em rgba(0,0,0,.06);font-size:var(--fs,100px);box-shadow:var(--bev);
  position:absolute;border-radius:50%;transform:translate(-50%,-50%) scale(.94);border:3px solid rgba(255,255,255,.22);transition:transform .15s,filter .3s,box-shadow .15s}
 #stpRing i.sel{z-index:1;transform:translate(-50%,-50%) scale(1);border:9px solid #fff;box-shadow:var(--bev),0 0 0 5px rgba(255,255,255,.5),0 0 30px 14px rgba(255,255,255,.55)}
-#stp.spin #stpRing i:not(.sel){filter:brightness(.3) saturate(.6)}
+#stp.spin #stpRing i:not(.sel){filter:brightness(.12) saturate(.4)}
 /* ルーレット中：候補は光彩なし、今当たっている1つだけ派手に光らせる */
 #stp.spin #stpRing i.sel:not(.hi){box-shadow:var(--bev);border-width:5px}
 #stpRing i.hi{z-index:3;transform:translate(-50%,-50%) scale(1.1);border:10px solid #fff;filter:brightness(1.12);box-shadow:var(--bev),0 0 0 8px #fff,0 0 40px 22px rgba(255,255,255,.95),0 0 110px 55px rgba(255,255,255,.55);transition:none}
@@ -182,7 +182,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 #stpClr{position:absolute;left:50%;transform:translateX(-50%);border:2px solid rgba(255,255,255,.45);background:rgba(255,255,255,.08);color:#ddd;border-radius:999px;font-weight:800;letter-spacing:.06em;padding:.5em 1.2em;white-space:nowrap}
 #stpClr:active{background:rgba(255,255,255,.25)}
 #stp.done #stpRing i{pointer-events:none}
-#stp.done #stpRing i:not(.win){filter:brightness(.3) saturate(.6);box-shadow:var(--bev)}
+#stp.done #stpRing i:not(.win){filter:brightness(.12) saturate(.4);box-shadow:var(--bev)}
 #stp.done #stpRing i.win.lt{border-color:#222;box-shadow:var(--bev),0 0 0 5px rgba(0,0,0,.6),0 0 34px 16px rgba(0,0,0,.45)}
 #stpRing i.win{z-index:2;transform:translate(-50%,-50%) scale(1.06);border:9px solid #fff;box-shadow:var(--bev),0 0 0 6px rgba(255,255,255,.7),0 0 38px 18px rgba(255,255,255,.7)}
 #stpRes .l1{font-size:.5em}
