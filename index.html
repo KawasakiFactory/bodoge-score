@@ -244,7 +244,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.27-1';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.27-2';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -1003,7 +1003,7 @@ function ckRender(){
 /* 上部バーのモード切替。キッチン・手番・持ち時間はタイマーモードの種類として切り替える */
 document.querySelectorAll('#modeSw button').forEach(b=>b.addEventListener('click',()=>{const m=b.dataset.m;
  if(m==='stp'){stpOpen();return;}
- if(stpOn){stpClose();}
+ if(stpOn){stpClose();build();}  /* スタPで並びが変わっているので、同じモードに戻る時も必ず作り直す */
  if(['kitchen','turn','clock'].includes(m)){if(st.mode==='timer'&&st.tType===m)return;
   if(st.mode==='timer'&&ck.running)ckStop();if(tm.running)tPause();
   const chg=st.tType!==m;st.mode='timer';st.tType=m;save();if(chg)tReset();else build();return;}
