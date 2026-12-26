@@ -161,13 +161,15 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 /* 上面は平らで、ふちだけ斜めに面取り（左上が明るく右下が暗い） */
 #stpRing i{--bev:inset .025em .035em 0 .025em rgba(255,255,255,.38),inset -.025em -.035em 0 .025em rgba(0,0,0,.38),inset 0 0 0 .065em rgba(0,0,0,.06);font-size:var(--fs,100px);box-shadow:var(--bev);
  position:absolute;border-radius:50%;transform:translate(-50%,-50%) scale(.94);border:3px solid rgba(255,255,255,.22);transition:transform .15s,filter .3s,box-shadow .15s}
-#stpRing i.sel{z-index:1;transform:translate(-50%,-50%) scale(1);border:9px solid #fff;box-shadow:var(--bev),0 0 0 5px rgba(255,255,255,.5),0 0 30px 14px rgba(255,255,255,.55)}
+/* 選んだ色：白ふちではなく、その色の光彩を大きく広げる（黒は見えないので灰色の光） */
+#stpRing i.sel{z-index:1;transform:translate(-50%,-50%) scale(1);box-shadow:var(--bev),0 0 0 4px var(--g),0 0 34px 18px var(--g)}
+#stp.mv #stpRing i{transition:left .6s cubic-bezier(.3,.9,.3,1),top .6s cubic-bezier(.3,.9,.3,1),width .6s,height .6s,font-size .6s,filter .3s}
 #stp.spin #stpRing i:not(.sel){filter:brightness(.12) saturate(.4)}
 /* ルーレット中：候補は光彩なし、今当たっている1つだけ派手に光らせる */
-#stp.spin #stpRing i.sel:not(.hi){box-shadow:var(--bev);border-width:5px}
-#stpRing i.hi{z-index:3;transform:translate(-50%,-50%) scale(1.1);border:10px solid #fff;filter:brightness(1.12);box-shadow:var(--bev),0 0 0 8px #fff,0 0 40px 22px rgba(255,255,255,.95),0 0 110px 55px rgba(255,255,255,.55);transition:none}
+#stp.spin #stpRing i.sel:not(.hi){box-shadow:var(--bev)}
+#stp.spin #stpGo{display:none}
+#stpRing i.hi{z-index:3;transform:translate(-50%,-50%) scale(1.12);border:8px solid #fff;box-shadow:var(--bev),0 0 0 6px #fff,0 0 44px 26px rgba(255,255,255,.9)}
 #stpRing i.lt{border-color:rgba(0,0,0,.35)}
-#stpRing i.sel.lt{border-color:#fff}
 #stpGo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:0;border-radius:26px;background:#f2f2f2;color:#111;font-weight:900;letter-spacing:.06em;line-height:1.12;text-align:center;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 30px rgba(0,0,0,.6)}
 #stpGo:active{transform:translate(-50%,-50%) scale(.96)}
 #stpGo.off{opacity:.35}
@@ -184,13 +186,13 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 #stp.done #stpRing i{pointer-events:none}
 #stp.done #stpRing i:not(.win){filter:brightness(.12) saturate(.4);box-shadow:var(--bev)}
 #stp.done #stpRing i.win.lt{border-color:#222;box-shadow:var(--bev),0 0 0 5px rgba(0,0,0,.6),0 0 34px 16px rgba(0,0,0,.45)}
-#stpRing i.win{z-index:2;transform:translate(-50%,-50%) scale(1.06);border:9px solid #fff;box-shadow:var(--bev),0 0 0 6px rgba(255,255,255,.7),0 0 38px 18px rgba(255,255,255,.7)}
-#stpRes .l1{font-size:.5em}
+#stpRing i.win{z-index:2;transform:translate(-50%,-50%) scale(1.12);border:8px solid #fff;box-shadow:var(--bev),0 0 0 6px rgba(255,255,255,.7),0 0 38px 18px rgba(255,255,255,.7)}
+#stpRes .l1{font-size:max(.5em,16px)}
 #stpRes .l2{font-size:1em;line-height:1.05;margin:.06em 0 .1em}
-#stpAgain{pointer-events:auto;margin-top:1.1em;font-size:.2em;font-weight:900;letter-spacing:.08em;color:inherit;text-shadow:inherit;background:rgba(0,0,0,.18);border:.12em solid currentColor;border-radius:999px;padding:.55em 1.6em;box-shadow:0 0 .4em rgba(0,0,0,.35)}
+#stpAgain{pointer-events:auto;margin-top:1.1em;font-size:max(.2em,13px);font-weight:900;letter-spacing:.08em;color:inherit;text-shadow:inherit;background:rgba(0,0,0,.18);border:.12em solid currentColor;border-radius:999px;padding:.55em 1.6em;box-shadow:0 0 .4em rgba(0,0,0,.35)}
 #stpRes.dkg #stpAgain{background:rgba(255,255,255,.25);box-shadow:0 0 .4em rgba(255,255,255,.5)}
 #stpAgain:active{transform:scale(.95)}
-#stpRes .l3{font-size:.2em;margin-top:1.2em;font-weight:800;opacity:.9}
+#stpRes .l3{font-size:max(.2em,11px);margin-top:1.2em;font-weight:800;opacity:.9}
 #stpFl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 
 @media (max-width:560px){#ctrl .lf{display:none}#ctrl .ls{display:inline}#ctrl{left:6px;right:6px;justify-content:flex-end}#ctrl .mode{flex:1 1 auto;min-width:0}#ctrl .mode button{flex:1 1 auto;padding:0 3px;font-size:11px;letter-spacing:-.03em;white-space:nowrap}#ctrl>button{flex:0 0 34px;width:34px}}
@@ -239,7 +241,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.26-3';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.26-4';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -280,7 +282,7 @@ const FONTS=[
 ];
 const defPlayer=i=>({name:'プレイヤー'+(i+1),color:PALETTE[i%PALETTE.length],score:0,rounds:[]});
 let st={digits:3,font:2,customFont:'',bold:true,lines:true,neg:true,scale:100,rows:null,cols:null,
-  mode:'total',rounds:3,rdigits:2,subPct:30,totW:30,theme:'color',bigSub:false,kColor:'#d63a3a',tType:'turn',tH:0,tM:0,tS:30,tRotate:true,tSound:true,tWarn:5,tCenti:true,tBar:true,tFischer:false,tInc:5,tBzPat:'long',tBzHz:116,tBzLen:1.0,tBarDir:'auto',tCsPct:50,turnIdx:0,bigDelta:true,nameFont:'',nameScale:100,negRed:true,subStyle:'emoji',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
+  mode:'total',rounds:5,rdigits:2,subPct:30,totW:20,theme:'color',bigSub:false,kColor:'#d63a3a',tType:'turn',tH:0,tM:0,tS:30,tRotate:true,tSound:true,tWarn:5,tCenti:true,tBar:true,tFischer:false,tInc:5,tBzPat:'long',tBzHz:116,tBzLen:1.0,tBarDir:'auto',tCsPct:50,turnIdx:0,bigDelta:true,nameFont:'',nameScale:100,negRed:true,subStyle:'emoji',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.invert&&!s.theme)s.theme='white';if(s&&Array.isArray(s.players)){/* 保存データの版ごとのフォント番号の移行（古い版のときだけ1回だけ行う）。
    v4の版には読み込むたびに番号がずれる不具合があったので、v4で保存されたフォントは初期フォントに戻す */
  const v=+s.v||1;
@@ -288,11 +290,13 @@ try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.invert&&!s.theme)s.the
  /* v7：ブザーを参考音に合わせて作り直したので、高さは新しい初期値116Hzにそろえる。長さ・回数は前の初期値のままなら新しい初期値（1.0秒・1回）にする */
  /* v8：初期値の見直し（中央表示・百分の一秒・バー・カウント5秒・マイナス赤）を1回だけ反映 */
  /* v9：サブポイントは絵文字（⭐）を初期値に */
+ /* v10：ラウンドモードは5ラウンド・合計欄20%を初期値に */
+ if(v<10){s.rounds=5;s.totW=20;}
  if(v<9){s.subStyle='emoji';if(!s.subEmoji)s.subEmoji='⭐';}
  if(v<8){Object.assign(s,{bigDelta:true,bigSub:false,tCenti:true,tBar:true,tBarDir:'auto',tWarn:5,negRed:true});}
  if(v<7){s.tBzHz=116;if(s.tBzLen===undefined||s.tBzLen===0.7)s.tBzLen=1.0;if(v<6&&s.tBzPat!=='long')s.tBzPat='long';}
  st=Object.assign(st,s);}}catch(e){}
-st.v=9;
+st.v=10;
 st.neg=true;  /* マイナス得点は常に許可（設定項目は廃止） */
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const undo=[];
@@ -666,7 +670,7 @@ function layoutRound(){
  unitsT=Math.max(D+1,...rEls.rows.map(r=>r.val.textContent.length));
 
  /* 合計欄の幅は設定の％（操作ボタンが収まる幅は確保）、残りをラウンド数で等分 */
- board.style.gridTemplateColumns=`${st.totW||30}% repeat(${st.rounds},minmax(0,1fr))`;
+ board.style.gridTemplateColumns=`${st.totW||20}% repeat(${st.rounds},minmax(0,1fr))`;
  board.style.gridTemplateRows=`${HEAD}px repeat(${st.players.length},1fr)`;
  rEls.heads.forEach(h=>h.style.fontSize=Math.min(22,HEAD*0.5)+'px');
  const r0=rEls.rows[0];
@@ -1010,12 +1014,13 @@ document.querySelectorAll('#modeSw button').forEach(b=>b.addEventListener('click
 const stpEl=document.getElementById('stp'),stpRing=document.getElementById('stpRing'),stpGo=document.getElementById('stpGo'),stpRes=document.getElementById('stpRes'),stpFl=document.getElementById('stpFl'),stpClr=document.getElementById('stpClr');
 stpClr.addEventListener('click',()=>{if(stpBusy)return;stpSel.clear();stpBtns.forEach(b=>b&&b.classList.remove('sel'));stpGoTxt();});
 const CNAME=['RED','BLUE','YELLOW','GREEN','PURPLE','ORANGE','SKY BLUE','PINK','GRAY','BROWN','WHITE','BLACK'];
-let stpWin=-1,stpSel=null,stpBtns=[],stpOrder=[];
+let stpCirc=false,stpEdge={},stpWin=-1,stpSel=null,stpBtns=[],stpOrder=[];
 function stpOpen(){if(stpOn&&!stpEl.classList.contains('done'))return;
  if(st.mode==='timer'){if(ck.running){ckStop();ckRender();}if(tm.running)tPause();}
  stpOn=true;if(!stpSel)stpSel=new Set(st.players.map(p=>PALETTE.indexOf(p.color)).filter(i=>i>=0));
- stpWin=-1;stpEl.classList.remove('done','spin');stpEl.style.background='';stpEl.classList.add('on');stpLayout();build();}
-function stpClose(){stpOn=false;stpBusy=false;stpEl.classList.remove('on','done','spin');stpEl.style.background='';}
+ stpWin=-1;stpCirc=false;stpEl.classList.remove('done','spin','mv');stpEl.style.background='';stpEl.classList.add('on');stpLayout();build();
+ board.style.visibility='hidden';  /* 下の得点画面が一瞬見えたり、裏で描き直して重くなったりしないように隠す */}
+function stpClose(){stpOn=false;stpBusy=false;stpCirc=false;stpEl.classList.remove('on','done','spin','mv');stpEl.style.background='';board.style.visibility='';}
 /* 12個を長方形の周りに並べる。横長なら上下に多く、縦長なら左右に多く。順番は左上から時計回り */
 function stpLayout(){if(!stpOn)return;const W=stpEl.clientWidth,H=stpEl.clientHeight;if(!W||!H)return;
  /* 円の中心を画面の縁に置き、大きな半円（角は扇形）を並べる。上下の辺は角も含めてnh個、左右の辺は角を除いてnv個。左上から時計回り */
@@ -1037,15 +1042,26 @@ function stpLayout(){if(!stpOn)return;const W=stpEl.clientWidth,H=stpEl.clientHe
  for(let k=nv;k>=1;k--)pts.push([e,gy*k]);
  stpRing.innerHTML='';stpBtns=[];stpOrder=[];
  const corner=new Set([0,nh-1,nh+nv,2*nh+nv-1]);
- pts.forEach(([x,y],k)=>{const ci=k,el=document.createElement('i'),dd=corner.has(k)?Rc*2:D;el.style.cssText=`left:${x}px;top:${y}px;width:${dd}px;height:${dd}px;background-color:${PALETTE[ci]};--fs:${dd}px`;
+ pts.forEach(([x,y],k)=>{const ci=k,el=document.createElement('i'),dd=corner.has(k)?Rc*2:D;el.style.cssText=`left:${x}px;top:${y}px;width:${dd}px;height:${dd}px;background-color:${PALETTE[ci]};--fs:${dd}px;--g:${ci===11?'#8d8d99':PALETTE[ci]}`;stpEdge[ci]={x,y,d:dd};
   el.classList.toggle('lt',isLight(PALETTE[ci]));el.classList.toggle('win',stpWin===ci);el.classList.toggle('sel',stpSel.has(ci));
   el.addEventListener('pointerdown',e=>{e.preventDefault();if(stpBusy)return;audioInit();stpSel.has(ci)?stpSel.delete(ci):stpSel.add(ci);el.classList.toggle('sel',stpSel.has(ci));stpGoTxt();});
   stpRing.appendChild(el);stpBtns[ci]=el;stpOrder.push(ci);});
  const iw=W-2*(R+e+14),ih=H-2*(R+e+14);
  const bw=Math.min(iw,ih,340);const gw=Math.max(120,Math.min(bw*1.25,iw-10)),gh=Math.max(90,Math.min(bw*0.75,ih*0.6));stpRes.style.left=(W-iw)/2+'px';stpRes.style.top=(H-ih)/2+'px';stpRes.style.width=iw+'px';stpRes.style.height=ih+'px';
  stpRes.dataset.iw=iw;stpRes.dataset.ih=ih;stpFit();
+ if(stpCirc)stpToCircle(false);
  stpGo.style.width=gw+'px';stpClr.style.top=(H/2+gh/2+Math.min(24,ih*0.06))+'px';stpClr.style.fontSize=Math.max(12,Math.min(16,gw/14))+'px';stpGo.style.height=gh+'px';stpGo.style.fontSize=Math.max(15,Math.min(gw/8.2,gh/4.4))+'px';stpGoTxt();}
 /* 結果の文字の大きさ：内側の空きに色の名前が収まる最大の大きさ */
+/* DECIDEを押したら、選ばれた色だけ画面中央の大きな円の円周上に、等間隔で並べる（並び順は画面の周りと同じ時計回り、先頭は真上） */
+function stpToCircle(anim){const W=stpEl.clientWidth,H=stpEl.clientHeight,seq=stpOrder.filter(c=>stpSel.has(c)),N=seq.length;if(N<2)return;
+ const base=stpEdge[seq[0]]?stpEdge[seq[0]].d/2:60;
+ let rb=Math.min(base,Math.min(W,H)*0.115);const Rr0=Math.min(W,H)/2-14;
+ rb=Math.min(rb,Math.PI*(Rr0-rb)/N*0.78);const Rr=Math.min(W,H)/2-rb-14;
+ stpEl.classList.toggle('mv',!!anim);
+ seq.forEach((c,i)=>{const a=-Math.PI/2+i*2*Math.PI/N,el=stpBtns[c];Object.assign(el.style,{left:(W/2+Rr*Math.cos(a))+'px',top:(H/2+Rr*Math.sin(a))+'px',width:2*rb+'px',height:2*rb+'px'});el.style.setProperty('--fs',2*rb+'px');});
+ /* 結果の文字は円の内側に */
+ const iw=2*(Rr-rb)*0.94,ih=iw;stpRes.style.left=(W-iw)/2+'px';stpRes.style.top=(H-ih)/2+'px';stpRes.style.width=iw+'px';stpRes.style.height=ih+'px';stpRes.dataset.iw=iw;stpRes.dataset.ih=ih;stpFit();
+ stpCirc=true;}
 function stpFit(){const iw=+stpRes.dataset.iw||300,ih=+stpRes.dataset.ih||300,n=stpRes.querySelector('.l2').textContent.length||4;
  stpRes.style.fontSize=Math.max(22,Math.min(ih/2.5,iw/Math.max(4.7,n*0.78)))+'px';}
 function stpGoTxt(){const n=stpSel?stpSel.size:0;stpGo.classList.toggle('off',n<2);
@@ -1054,6 +1070,9 @@ function stpTone(f,d,v=0.16,type='square'){if(!st.tSound||!actx)return;try{const
  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+d+0.02);}catch(e){}}
 stpGo.addEventListener('click',()=>{if(stpBusy)return;audioInit();
  const seq=stpOrder.filter(c=>stpSel.has(c));if(seq.length<2)return;
+ const wait=stpCirc?0:650;stpBusy=true;stpEl.classList.add('spin');if(!stpCirc)stpToCircle(true);
+ setTimeout(()=>stpSpin(seq),wait);});
+function stpSpin(seq){
  const r=new Uint32Array(1);crypto.getRandomValues(r);const win=r[0]%seq.length;
  /* 約3秒：最初は速く、だんだん遅くして当たりの色で止める */
  /* 最初の1.5秒は速い回転からだんだん減速。そのあと「ゆっくりフェイズ」：0.25秒間隔でM＝3〜6コマ（ランダム）進んで止まる。
@@ -1069,7 +1088,7 @@ stpGo.addEventListener('click',()=>{if(stpBusy)return;audioInit();
  const step=()=>{const c=seq[k%N];hl(c);
   if(k===steps-1){if(back){setTimeout(()=>{const w=seq[win];hl(w);setTimeout(()=>stpShow(w),550);},900);}else setTimeout(()=>stpShow(c),450);return;}
   setTimeout(step,ivs[k]);k++;};
- step();});
+ step();}
 function stpShow(c){const col=PALETTE[c],light=isLight(col);
  /* 引き継ぎ：スタートプレイヤーから時計回り。同じ色のプレイヤーがいれば名前と得点はそのまま */
  const seq=stpOrder.filter(x=>stpSel.has(x)),i0=seq.indexOf(c),ord=seq.slice(i0).concat(seq.slice(0,i0));
@@ -1080,7 +1099,7 @@ function stpShow(c){const col=PALETTE[c],light=isLight(col);
  stpBtns.forEach(b=>b&&b.classList.remove('hi'));stpWin=c;stpBtns[c].classList.add('win');
  /* 文字：白い色なら濃い影、黒なら黒文字に白い光彩、それ以外は白文字に影（得点表示と同じ） */
  stpRes.querySelector('.l2').textContent=CNAME[c];stpFit();stpRes.classList.toggle('lightbg',light);stpRes.classList.toggle('dkg',onBlack(col)!==col);
- stpEl.classList.remove('spin');stpEl.classList.add('done');stpEl.style.background=col;
+ stpEl.classList.remove('spin','mv');stpEl.classList.add('done');stpEl.style.background=col;
  try{stpFl.animate([{opacity:.45},{opacity:0}],{duration:600,easing:'ease-out'});}catch(e){}
  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>stpTone(f,i===3?0.5:0.14,0.14,'triangle'),i*110));
  setTimeout(()=>{stpBusy=false;},700);}
@@ -1124,7 +1143,7 @@ function drawSettings(){
  <div class="row"><label>1ラウンドの桁数</label>${step('qm',st.rdigits,'qp')}<span class="rng">範囲 ${rr.min} 〜 ${rr.max}</span></div>
  ${advBtn('round')}
  <div class="advg" data-g="round"${advOpen.round?'':' style="display:none"'}>
- <div class="row"><label>合計欄の幅</label><input type="range" id="sTotW" min="10" max="60" step="5" value="${st.totW||30}" style="flex:1;min-width:160px"><b id="sTotWV" style="min-width:48px;text-align:right">${st.totW||30}%</b></div>
+ <div class="row"><label>合計欄の幅</label><input type="range" id="sTotW" min="10" max="60" step="5" value="${st.totW||20}" style="flex:1;min-width:160px"><b id="sTotWV" style="min-width:48px;text-align:right">${st.totW||30}%</b></div>
  </div>
  <div class="sec sep">サブポイントモード</div>
  <div class="row"><label>表示方法</label><select id="sSubStyle"><option value="num"${st.subStyle!=='emoji'?' selected':''}>数字</option><option value="emoji"${st.subStyle==='emoji'?' selected':''}>絵文字の数</option></select>
