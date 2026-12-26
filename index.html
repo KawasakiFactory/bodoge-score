@@ -1045,10 +1045,12 @@ stpGo.addEventListener('click',()=>{if(stpBusy)return;audioInit();
  const seq=stpOrder.filter(c=>stpSel.has(c));if(seq.length<2)return;
  const r=new Uint32Array(1);crypto.getRandomValues(r);const win=r[0]%seq.length;
  /* 約3秒：最初は速く、だんだん遅くして当たりの色で止める */
- /* 2.5秒：最後の約1秒は大きく減速して2〜3コマだけ進む */
- const N=seq.length,steps=18+(((win-18)%N)+N)%N+1;let k=0,t=0;const ivs=[];
- for(let i=0;i<steps;i++){const p=i/(steps-1);ivs.push(30+800*Math.pow(p,5));}
- const sc=2500/ivs.slice(0,-1).reduce((a,b)=>a+b,0);
+ /* 2.5秒：最初の1.5秒で速い回転からだんだん減速し、最後の1秒はM＝3〜6コマ（ランダム）を等間隔（1000/Mミリ秒）で進む */
+ const N=seq.length,rr=new Uint32Array(1);crypto.getRandomValues(rr);const M=3+rr[0]%4,bI=1000/M;
+ const nA=12+((((win-12-M)%N)+N)%N);   /* 合計の移動数 nA+M が当たりの位置に合うように */
+ let lo=0.5,hi=0.999;for(let it=0;it<50;it++){const q=(lo+hi)/2;let sm=0;for(let j=0;j<nA;j++)sm+=bI*Math.pow(q,nA-j);sm>1500?hi=q:lo=q;}
+ const ivs=[];for(let j=0;j<nA;j++)ivs.push(bI*Math.pow((lo+hi)/2,nA-j));for(let j=0;j<M;j++)ivs.push(bI);
+ const steps=ivs.length+1,sc=1;let k=0,t=0;
  stpBusy=true;stpEl.classList.add('spin');
  const step=()=>{stpBtns.forEach(b=>b&&b.classList.remove('hi'));const c=seq[k%N];stpBtns[c].classList.add('hi');stpTone(1200,0.03,0.08);
   if(k===steps-1){setTimeout(()=>stpShow(c),450);return;}t=ivs[k]*sc;k++;setTimeout(step,t);};
