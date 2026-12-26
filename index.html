@@ -158,10 +158,12 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 /* スタートプレイヤー決定画面 */
 #stp{position:fixed;left:0;right:0;bottom:0;top:calc(52px + env(safe-area-inset-top));z-index:18;background:#141417;display:none;overflow:hidden;touch-action:none}
 #stp.on{display:block}
-#stpRing i{position:absolute;border-radius:50%;transform:translate(-50%,-50%) scale(.94);border:3px solid rgba(255,255,255,.22);transition:transform .15s,filter .3s,box-shadow .15s}
-#stpRing i.sel{z-index:1;transform:translate(-50%,-50%) scale(1);border:6px solid #fff;box-shadow:0 0 0 4px rgba(255,255,255,.55),0 0 26px 12px rgba(255,255,255,.55)}
+#stpRing i{--bev:inset 0 .07em .1em rgba(255,255,255,.55),inset 0 -.09em .14em rgba(0,0,0,.45),inset 0 0 0 .03em rgba(0,0,0,.15);font-size:var(--fs,100px);box-shadow:var(--bev);
+ background-image:radial-gradient(circle at 36% 30%,rgba(255,255,255,.42),rgba(255,255,255,.08) 38%,rgba(255,255,255,0) 55%),radial-gradient(circle at 60% 75%,rgba(0,0,0,0) 45%,rgba(0,0,0,.28) 100%);
+ position:absolute;border-radius:50%;transform:translate(-50%,-50%) scale(.94);border:3px solid rgba(255,255,255,.22);transition:transform .15s,filter .3s,box-shadow .15s}
+#stpRing i.sel{z-index:1;transform:translate(-50%,-50%) scale(1);border:9px solid #fff;box-shadow:var(--bev),0 0 0 5px rgba(255,255,255,.5),0 0 30px 14px rgba(255,255,255,.55)}
 #stp.spin #stpRing i:not(.sel){filter:brightness(.3) saturate(.6)}
-#stpRing i.hi{z-index:2;transform:translate(-50%,-50%) scale(1.06);box-shadow:0 0 0 6px #fff,0 0 40px 14px rgba(255,255,255,.75);transition:none}
+#stpRing i.hi{z-index:2;transform:translate(-50%,-50%) scale(1.06);box-shadow:var(--bev),0 0 0 7px #fff,0 0 44px 16px rgba(255,255,255,.8);transition:none}
 #stpRing i.lt{border-color:rgba(0,0,0,.35)}
 #stpRing i.sel.lt{border-color:#fff}
 #stpGo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:0;border-radius:26px;background:#f2f2f2;color:#111;font-weight:900;letter-spacing:.06em;line-height:1.12;text-align:center;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 30px rgba(0,0,0,.6)}
@@ -178,9 +180,9 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 #stpClr{position:absolute;left:50%;transform:translateX(-50%);border:2px solid rgba(255,255,255,.45);background:rgba(255,255,255,.08);color:#ddd;border-radius:999px;font-weight:800;letter-spacing:.06em;padding:.5em 1.2em;white-space:nowrap}
 #stpClr:active{background:rgba(255,255,255,.25)}
 #stp.done #stpRing i{pointer-events:none}
-#stp.done #stpRing i:not(.win){filter:brightness(.3) saturate(.6);box-shadow:none}
-#stp.done #stpRing i.win.lt{border-color:#222;box-shadow:0 0 0 5px rgba(0,0,0,.6),0 0 34px 16px rgba(0,0,0,.45)}
-#stpRing i.win{z-index:2;transform:translate(-50%,-50%) scale(1.06);border:5px solid #fff;box-shadow:0 0 0 5px rgba(255,255,255,.7),0 0 34px 16px rgba(255,255,255,.7)}
+#stp.done #stpRing i:not(.win){filter:brightness(.3) saturate(.6);box-shadow:var(--bev)}
+#stp.done #stpRing i.win.lt{border-color:#222;box-shadow:var(--bev),0 0 0 5px rgba(0,0,0,.6),0 0 34px 16px rgba(0,0,0,.45)}
+#stpRing i.win{z-index:2;transform:translate(-50%,-50%) scale(1.06);border:9px solid #fff;box-shadow:var(--bev),0 0 0 6px rgba(255,255,255,.7),0 0 38px 18px rgba(255,255,255,.7)}
 #stpRes .l1{font-size:.5em}
 #stpRes .l2{font-size:1em;line-height:1.05;margin:.06em 0 .1em}
 #stpRes .l3{font-size:.2em;margin-top:1.2em;font-weight:800;opacity:.9}
@@ -1012,14 +1014,18 @@ function stpClose(){stpOn=false;stpBusy=false;stpEl.classList.remove('on','done'
 function stpLayout(){if(!stpOn)return;const W=stpEl.clientWidth,H=stpEl.clientHeight;if(!W||!H)return;
  /* 円の中心を画面の縁に置き、大きな半円（角は扇形）を並べる。上下の辺は角も含めてnh個、左右の辺は角を除いてnv個。左上から時計回り */
  let nh=W>=H*1.25?4:3;const nv=6-nh;
- const gx=W/(nh-1),gy=H/(nv+1),R=Math.min(gx,gy)*0.48,D=R*2,m=0;
- const pts=[];
- for(let k=0;k<nh;k++)pts.push([gx*k,0]);
+ const gx=W/(nh-1),gy=H/(nv+1),R=Math.min(gx,gy)*0.48*0.8,D=R*2,m=0;
+ /* 角の4色：中心を画面の内側へずらし、見えている面積を辺の半円（πR²/2）になるべく近づける。隣の円とは白ふちの分まで離す */
+ const visA=(cx,cy)=>{let a=0;const n=40;for(let i=0;i<n;i++){const x=cx-R+(i+0.5)*2*R/n;if(x<0)continue;const h=Math.sqrt(Math.max(0,R*R-(x-cx)**2));a+=Math.max(0,Math.min(cy+h,1e9)-Math.max(cy-h,0))*2*R/n;}return a;};
+ const target=Math.PI*R*R/2,gap=2*R+26;let best=[0,0],bs=1e18;
+ for(let cx=0;cx<=R;cx+=R/24)for(let cy=0;cy<=R;cy+=R/24){if(Math.hypot(gx-cx,cy)<gap||Math.hypot(cx,gy-cy)<gap)continue;const d=Math.abs(visA(cx,cy)-target);if(d<bs){bs=d;best=[cx,cy];}}
+ const [ox,oy]=best,pts=[];
+ for(let k=0;k<nh;k++)pts.push([k===0?ox:k===nh-1?W-ox:gx*k,k===0||k===nh-1?oy:0]);
  for(let k=1;k<=nv;k++)pts.push([W,gy*k]);
- for(let k=nh-1;k>=0;k--)pts.push([gx*k,H]);
+ for(let k=nh-1;k>=0;k--)pts.push([k===0?ox:k===nh-1?W-ox:gx*k,k===0||k===nh-1?H-oy:H]);
  for(let k=nv;k>=1;k--)pts.push([0,gy*k]);
  stpRing.innerHTML='';stpBtns=[];stpOrder=[];
- pts.forEach(([x,y],k)=>{const ci=k,el=document.createElement('i');el.style.cssText=`left:${x}px;top:${y}px;width:${D}px;height:${D}px;background:${PALETTE[ci]}`;
+ pts.forEach(([x,y],k)=>{const ci=k,el=document.createElement('i');el.style.cssText=`left:${x}px;top:${y}px;width:${D}px;height:${D}px;background-color:${PALETTE[ci]};--fs:${D}px`;
   el.classList.toggle('lt',isLight(PALETTE[ci]));el.classList.toggle('win',stpWin===ci);el.classList.toggle('sel',stpSel.has(ci));
   el.addEventListener('pointerdown',e=>{e.preventDefault();if(stpBusy)return;audioInit();stpSel.has(ci)?stpSel.delete(ci):stpSel.add(ci);el.classList.toggle('sel',stpSel.has(ci));stpGoTxt();});
   stpRing.appendChild(el);stpBtns[ci]=el;stpOrder.push(ci);});
