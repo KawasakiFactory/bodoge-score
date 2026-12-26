@@ -162,11 +162,14 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 #stpRing i{--bev:inset .025em .035em 0 .025em rgba(255,255,255,.38),inset -.025em -.035em 0 .025em rgba(0,0,0,.38),inset 0 0 0 .065em rgba(0,0,0,.06);font-size:var(--fs,100px);box-shadow:var(--bev);
  position:absolute;border-radius:50%;transform:translate(-50%,-50%) scale(.94);border:3px solid rgba(255,255,255,.22);transition:transform .15s,filter .3s,box-shadow .15s}
 /* 選んだ色：白ふちではなく、その色の光彩を大きく広げる（黒は見えないので灰色の光） */
-#stpRing i.sel{z-index:1;transform:translate(-50%,-50%) scale(1);box-shadow:var(--bev),0 0 0 4px var(--g),0 0 34px 18px var(--g)}
+#stpRing i:not(.sel){filter:brightness(.8);z-index:2}  /* 光彩が隣のボタンにかぶらないよう、選んでいない色を上に */
+/* 押し込まれた見た目：面取りの明暗を逆にして内側に影、少し小さく。周りにその色の光彩を大きく広げる */
+#stpRing i.sel{z-index:1;transform:translate(-50%,-50%) scale(.95);--bevp:inset .035em .05em .07em .02em rgba(0,0,0,.5),inset -.02em -.03em .02em .01em rgba(255,255,255,.28);
+ box-shadow:var(--bevp),0 0 0 5px var(--g),0 0 40px 26px var(--g),0 0 110px 60px color-mix(in srgb,var(--g) 55%,transparent)}
 #stp.mv #stpRing i{transition:left .6s cubic-bezier(.3,.9,.3,1),top .6s cubic-bezier(.3,.9,.3,1),width .6s,height .6s,font-size .6s,filter .3s}
 #stp.spin #stpRing i:not(.sel){filter:brightness(.12) saturate(.4)}
 /* ルーレット中：候補は光彩なし、今当たっている1つだけ派手に光らせる */
-#stp.spin #stpRing i.sel:not(.hi){box-shadow:var(--bev)}
+#stp.spin #stpRing i.sel:not(.hi){box-shadow:var(--bevp);filter:none}
 #stp.spin #stpGo{display:none}
 #stpRing i.hi{z-index:3;transform:translate(-50%,-50%) scale(1.12);border:8px solid #fff;box-shadow:var(--bev),0 0 0 6px #fff,0 0 44px 26px rgba(255,255,255,.9)}
 #stpRing i.lt{border-color:rgba(0,0,0,.35)}
@@ -184,7 +187,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 #stpClr{position:absolute;left:50%;transform:translateX(-50%);border:2px solid rgba(255,255,255,.45);background:rgba(255,255,255,.08);color:#ddd;border-radius:999px;font-weight:800;letter-spacing:.06em;padding:.5em 1.2em;white-space:nowrap}
 #stpClr:active{background:rgba(255,255,255,.25)}
 #stp.done #stpRing i{pointer-events:none}
-#stp.done #stpRing i:not(.win){filter:brightness(.12) saturate(.4);box-shadow:var(--bev)}
+#stp.done #stpRing i:not(.win){opacity:0;transition:opacity .25s}
 #stp.done #stpRing i.win.lt{border-color:#222;box-shadow:var(--bev),0 0 0 5px rgba(0,0,0,.6),0 0 34px 16px rgba(0,0,0,.45)}
 #stpRing i.win{z-index:2;transform:translate(-50%,-50%) scale(1.12);border:8px solid #fff;box-shadow:var(--bev),0 0 0 6px rgba(255,255,255,.7),0 0 38px 18px rgba(255,255,255,.7)}
 #stpRes .l1{font-size:max(.5em,16px)}
@@ -241,7 +244,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.26-4';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.26-5';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
