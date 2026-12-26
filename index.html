@@ -163,7 +163,9 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
  position:absolute;border-radius:50%;transform:translate(-50%,-50%) scale(.94);border:3px solid rgba(255,255,255,.22);transition:transform .15s,filter .3s,box-shadow .15s}
 #stpRing i.sel{z-index:1;transform:translate(-50%,-50%) scale(1);border:9px solid #fff;box-shadow:var(--bev),0 0 0 5px rgba(255,255,255,.5),0 0 30px 14px rgba(255,255,255,.55)}
 #stp.spin #stpRing i:not(.sel){filter:brightness(.3) saturate(.6)}
-#stpRing i.hi{z-index:2;transform:translate(-50%,-50%) scale(1.06);box-shadow:var(--bev),0 0 0 7px #fff,0 0 44px 16px rgba(255,255,255,.8);transition:none}
+/* ルーレット中：候補は光彩なし、今当たっている1つだけ派手に光らせる */
+#stp.spin #stpRing i.sel:not(.hi){box-shadow:var(--bev);border-width:5px}
+#stpRing i.hi{z-index:3;transform:translate(-50%,-50%) scale(1.1);border:10px solid #fff;filter:brightness(1.12);box-shadow:var(--bev),0 0 0 8px #fff,0 0 40px 22px rgba(255,255,255,.95),0 0 110px 55px rgba(255,255,255,.55);transition:none}
 #stpRing i.lt{border-color:rgba(0,0,0,.35)}
 #stpRing i.sel.lt{border-color:#fff}
 #stpGo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:0;border-radius:26px;background:#f2f2f2;color:#111;font-weight:900;letter-spacing:.06em;line-height:1.12;text-align:center;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 30px rgba(0,0,0,.6)}
