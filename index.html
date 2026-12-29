@@ -244,7 +244,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.27-2';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.29-1';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -708,6 +708,8 @@ function snapshot(){return st.players.map(p=>({score:p.score,sub:p.sub||0,rounds
 function resetScores(){
  undo.push({snap:snapshot()});if(undo.length>300)undo.shift();
  if(st.mode==='round')st.players.forEach(p=>{p.rounds=[];roundsOf(p);});
+ /* サブモード：通常の得点が残っていれば得点だけ0に（サブポイントは残す）。得点がすべて0なら、次はサブポイントを0に */
+ else if(st.mode==='sub'&&st.players.some(p=>p.score))st.players.forEach(p=>{p.score=0;});
  else st.players.forEach(p=>{p.score=0;if(st.mode==='sub')p.sub=0;});
  save();build();}
 const resetBtn=document.getElementById('resetBtn');let rArm=null;
@@ -1100,7 +1102,9 @@ const stpAgain=document.getElementById('stpAgain');
 stpAgain.addEventListener('pointerdown',e=>{e.stopPropagation();});
 stpAgain.addEventListener('click',e=>{e.stopPropagation();if(stpBusy)return;stpWin=-1;stpBtns.forEach(b=>b&&b.classList.remove('win','hi'));
  stpEl.classList.remove('done');stpEl.style.background='';stpGo.click();});
-stpEl.addEventListener('pointerdown',e=>{if(!stpEl.classList.contains('done'))return;e.preventDefault();if(stpBusy)return;stpClose();build();});
+/* 結果画面をタップしたら、いつも合計モードへ */
+stpEl.addEventListener('pointerdown',e=>{if(!stpEl.classList.contains('done'))return;e.preventDefault();if(stpBusy)return;
+ if(st.mode==='timer'){if(ck.running)ckStop();if(tm.running)tPause();}st.mode='total';save();stpClose();build();});
 addEventListener('resize',()=>requestAnimationFrame(stpLayout));
 
 /* keep screen awake */
