@@ -48,6 +48,10 @@ body.inv #bar{background:#fff}
 .digits{flex:1;display:flex;align-items:stretch;min-height:0;padding:0 2%}
 .sign,.digit{display:flex;align-items:center;justify-content:center;line-height:1;font-variant-numeric:tabular-nums lining-nums;position:relative}
 .digit{flex:1 1 0;min-width:0}
+/* 小数第一位（麻雀用・オプション）：幅は半分、数字は50%で下にそろえ、前に小数点 */
+.digit.dec{flex:.6 1 0}
+.digit.dec .ch{font-size:.5em;transform:translateY(.5em)}  /* 下端を大きい数字の下端にそろえる */
+.digit.dec .ch::before{content:'.';}
 .sign{flex:0 0 auto}
 .ch{pointer-events:none;position:relative;z-index:1}
 .lead .ch{opacity:.16}
@@ -244,7 +248,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.29-1';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.30-1';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -285,7 +289,7 @@ const FONTS=[
 ];
 const defPlayer=i=>({name:'プレイヤー'+(i+1),color:PALETTE[i%PALETTE.length],score:0,rounds:[]});
 let st={digits:3,font:2,customFont:'',bold:true,lines:true,neg:true,scale:100,rows:null,cols:null,
-  mode:'total',rounds:5,rdigits:2,subPct:30,totW:20,theme:'color',bigSub:false,kColor:'#d63a3a',tType:'turn',tH:0,tM:0,tS:30,tRotate:true,tSound:true,tWarn:5,tCenti:true,tBar:true,tFischer:false,tInc:5,tBzPat:'long',tBzHz:116,tBzLen:1.0,tBarDir:'auto',tCsPct:50,turnIdx:0,bigDelta:true,nameFont:'',nameScale:100,negRed:true,subStyle:'emoji',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
+  mode:'total',rounds:5,rdigits:2,subPct:30,totW:20,theme:'color',bigSub:false,dec:false,kColor:'#d63a3a',tType:'turn',tH:0,tM:0,tS:30,tRotate:true,tSound:true,tWarn:5,tCenti:true,tBar:true,tFischer:false,tInc:5,tBzPat:'long',tBzHz:116,tBzLen:1.0,tBarDir:'auto',tCsPct:50,turnIdx:0,bigDelta:true,nameFont:'',nameScale:100,negRed:true,subStyle:'emoji',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.invert&&!s.theme)s.theme='white';if(s&&Array.isArray(s.players)){/* 保存データの版ごとのフォント番号の移行（古い版のときだけ1回だけ行う）。
    v4の版には読み込むたびに番号がずれる不具合があったので、v4で保存されたフォントは初期フォントに戻す */
  const v=+s.v||1;
@@ -357,7 +361,7 @@ function measure(){try{const c=document.createElement('canvas').getContext('2d')
  ratio=Math.max(0.4,Math.min(1.1,w/100));}catch(e){ratio=0.6;}}
 
 /* 桁ごとタップ式の数字列を作る */
-function makeDigits(D,onTap){
+function makeDigits(D,onTap,dec){
  const dg=document.createElement('div');dg.className='digits';const cells=[];
  for(let k=D-1;k>=0;k--){
   const c=document.createElement('div');c.className='digit';
@@ -367,14 +371,15 @@ function makeDigits(D,onTap){
   const place=Math.pow(10,k);
   up.addEventListener('pointerdown',e=>{e.preventDefault();flash(up);onTap(place)});
   dn.addEventListener('pointerdown',e=>{e.preventDefault();flash(dn);onTap(-place)});
+  if(dec&&k===0){c.classList.add('dec');c.dataset.w='0.6';}
   c.append(ch,up,dn);dg.append(c);cells.push({c,ch});
  }
  return {dg,cells};
 }
-function paint(cells,value,el){
+function paint(cells,value,el,minLit){
  if(el)el.classList.toggle('isneg',value<0);
  const D=cells.length,neg=value<0,v=Math.abs(value),s=String(v).padStart(D,'0');
- const firstSig=v===0?D-1:D-String(v).length;
+ let firstSig=v===0?D-1:D-String(v).length;if(minLit)firstSig=Math.min(firstSig,D-minLit);  /* 小数ありでは一の位と小数第一位はいつも点灯 */
  cells.forEach((o,k)=>{
   if(neg&&k===0){o.ch.textContent=minusChar();o.c.classList.remove('lead');}
   else{o.ch.textContent=s[k];o.c.classList.toggle('lead',k<firstSig);}
@@ -390,10 +395,10 @@ function extendHits(dg,box){
  dg.style.setProperty('--et',Math.max(0,f.top-cr.top)+'px');
  dg.style.setProperty('--eb',Math.max(0,cr.bottom-f.bottom)+'px');
  /* 左右方向：枠の横幅を桁数で等分し、各桁の操作領域をその区画ぴったりにする（数字の見た目の位置によらず同じ幅） */
- const cw=cr.width/ds.length;
- [...ds].forEach((d,k)=>{const r=k===0?f:k===ds.length-1?l:BR(d);
-  d.style.setProperty('--el',(r.left-(cr.left+k*cw))+'px');
-  d.style.setProperty('--er',((cr.left+(k+1)*cw)-r.right)+'px');});
+ const ws=[...ds].map(d=>+(d.dataset.w||1)),tw=ws.reduce((a,b)=>a+b,0);let acc=0;  /* 小数第一位の桁は幅0.6の重み */
+ [...ds].forEach((d,k)=>{const r=k===0?f:k===ds.length-1?l:BR(d),x0=cr.left+cr.width*acc/tw;acc+=ws[k];const x1=cr.left+cr.width*acc/tw;
+  d.style.setProperty('--el',(r.left-x0)+'px');
+  d.style.setProperty('--er',(x1-r.right)+'px');});
 }
 function flash(el){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),120);}
 
@@ -441,7 +446,7 @@ function buildTotal(){
   t.addEventListener('pointerdown',e=>e.stopPropagation());t.addEventListener('pointerup',e=>{e.preventDefault();e.stopPropagation();openRename('p',i);});
   const dl=document.createElement('span');dl.className='delta';
   nm.append(t,dl);nm.style.fontFamily=nameFontStack();
-  const {dg,cells}=makeDigits(st.digits,d=>tap(i,d));
+  const {dg,cells}=st.dec?makeDigits(st.digits+1,d=>tap(i,d/10),true):makeDigits(st.digits,d=>tap(i,d));
   dg.style.color=th.num;  /* 得点の数字：通常は白、白背景・黒背景ではプレイヤーカラー */
   dg.classList.add('shadownum');  /* 全色で影 */
   if(isLight(p.color)&&theme()==='color')dg.classList.add('lightbg');
@@ -462,7 +467,7 @@ function buildTotal(){
  layout();
  st.players.forEach((_,i)=>render(i));
 }
-function render(i){const e=els[i];if(!e)return;paint(e.cells,st.players[i].score,e.dg);
+function render(i){const e=els[i];if(!e)return;if(st.dec)paint(e.cells,Math.round(st.players[i].score*10),e.dg,2);else paint(e.cells,st.players[i].score,e.dg);
  if(e.sv){const v=st.players[i].sub||0;const t=(v<0?minusChar():'')+Math.abs(v);const ch=t.length!==e.sv.textContent.length;
   e.sv.textContent=t;e.sv.classList.toggle('isneg',v<0);
   const emo=st.subStyle==='emoji'&&v>=0;
@@ -503,7 +508,7 @@ function subTap(i,d){
  if(nv===v)return;undo.push({i,r:-2,v});if(undo.length>300)undo.shift();p.sub=nv;save();render(i);
  if(st.bigSub)bigShow(i,nv-v,st.subStyle==='emoji'?firstGrapheme(st.subEmoji):'サブ','u'+i);}
 function tap(i,d){
- const p=st.players[i];const nv=clampV(p.score+d);
+ const p=st.players[i];const nv=clampV(Math.round((p.score+d)*10)/10);
  if(nv===p.score)return;
  undo.push({i,r:-1,v:p.score});if(undo.length>300)undo.shift();
  const real=nv-p.score;p.score=nv;save();render(i);showDelta(i,real);bigShow(i,real,'','s'+i);
@@ -524,7 +529,7 @@ function bigShow(i,d,label,key){
  bigBand.style.background=`linear-gradient(to bottom,${c0} 0%,${c1} 24%,${c1} 76%,${c0} 100%)`;
  bigN.textContent=p.name+(label?'  '+label:'');bigN.style.color=th.name;bigN.style.fontFamily=nameFontStack();
  bigV.style.color=th.num;bigd.classList.toggle('dkg',!!th.dk);
- bigV.textContent=(bigAcc>0?'+':bigAcc<0?minusChar():'±')+Math.abs(bigAcc);
+ bigAcc=Math.round(bigAcc*10)/10;bigV.textContent=(bigAcc>0?'+':bigAcc<0?minusChar():'±')+fmtN(Math.abs(bigAcc));
  bigV.style.fontFamily=fontStack();bigV.style.fontWeight=st.bold?'700':'400';
  bigV.classList.toggle('isneg',!!st.negRed&&bigAcc<0);
  const H=rotOn?innerWidth:innerHeight,W=rotOn?innerHeight:innerWidth;let vf=Math.min(H*0.2,W*0.3),nf=Math.min(H*0.075,W*0.1);
@@ -544,9 +549,11 @@ function bigShow(i,d,label,key){
  clearTimeout(bigTimer);bigTimer=setTimeout(()=>{bigd.classList.remove('show');(bigd._anims||[]).forEach(a=>a.cancel());bigd._anims=[];bigKey=null;},DELTA_MS);
 }
 const DELTA_MS=1600;  /* 名前横の増減表示と中央の増減表示は同じ時間で同時に消える */
+/* 小数ありの時は小数第一位まで（例 +2.5、+10.0） */
+const fmtN=v=>st.dec&&(st.mode==='total'||st.mode==='sub')?v.toFixed(1):String(v);
 function showDelta(i,d){
  const e=els[i];e.acc+=d;
- e.dl.textContent=(e.acc>0?'+':e.acc<0?'−':'±')+Math.abs(e.acc);
+ e.acc=Math.round(e.acc*10)/10;e.dl.textContent=(e.acc>0?'+':e.acc<0?'−':'±')+fmtN(Math.abs(e.acc));
  e.dl.classList.add('show');clearTimeout(e.timer);
  e.timer=setTimeout(()=>{e.dl.classList.remove('show');e.acc=0;},DELTA_MS);
 }
@@ -655,10 +662,11 @@ function sizePanel(i){
   e.sb.style.fontSize=Math.max(8,Math.min(subH*0.78,r.width*0.94/(chars*ratio*1.04)))+'px';
   mainH-=subH+r.width*0.02;
   const v=st.players[i].sub||0;if(st.subStyle==='emoji'&&v>=0)renderEmoji(e,v);}
- const ff=fitFont(r.width,r.height,st.digits)*s;
+ const nd=st.digits+(st.dec?0.6:0);  /* 小数第一位は0.6桁分 */
+ const ff=fitFont(r.width,r.height,nd)*s;
  let padX=r.width*(0.02+(1-s)/2*0.96);const padY=mainH*(1-s)/2;
  /* 桁の間隔を詰める：見た目の数字は寄せて表示（操作できる範囲は extendHits で枠を桁数で等分したまま） */
- if(tight())padX=Math.max(padX,(r.width-st.digits*ff*ratio*1.16)/2);
+ if(tight())padX=Math.max(padX,(r.width-nd*ff*ratio*1.16)/2);
  e.dg.style.padding=padY+'px '+padX+'px';
  e.dg.style.fontSize=ff+'px';
  extendHits(e.dg,e.pn);
@@ -1134,6 +1142,7 @@ function drawSettings(){
  <div class="row"><label>並び（縦×横）</label>${step('rm',g.r,'rp')}<span style="font-size:20px">×</span>${step('cm',g.c,'cp')}
   <button data-a="auto">${st.rows?'自動に戻す':'自動（現在）'}</button></div>
  <div class="row"><label>桁数</label>${step('dm',st.digits,'dp')}<span class="rng">範囲 ${minVal()} 〜 ${maxVal()}</span></div>
+ <div class="row"><label>小数点</label><label class="chk"><input type="checkbox" id="sDec"${st.dec?' checked':''}> 小数第一位を表示（麻雀用など。サブポイントモードでも使う）</label></div>
  <div class="sec sep">ラウンド合計モード</div>
  <div class="row"><label>ラウンド数</label>${step('nm',st.rounds,'np')}</div>
  <div class="row"><label>1ラウンドの桁数</label>${step('qm',st.rdigits,'qp')}<span class="rng">範囲 ${rr.min} 〜 ${rr.max}</span></div>
@@ -1248,6 +1257,7 @@ function drawSettings(){
  box.querySelector('#sSubStyle').onchange=e=>{st.subStyle=e.target.value;save();build();drawSettings();};
  const emI=box.querySelector('#sEmoji');if(emI)emI.oninput=e=>{st.subEmoji=firstGrapheme(e.target.value);save();build();};
  box.querySelectorAll('[data-em]').forEach(x=>x.onclick=()=>{st.subEmoji=x.dataset.em;save();build();drawSettings();});
+ box.querySelector('#sDec').onchange=e=>{st.dec=e.target.checked;if(!st.dec)st.players.forEach(p=>{p.score=Math.round(p.score);});save();build();};
  box.querySelector('#sTotW').oninput=e=>{st.totW=+e.target.value;box.querySelector('#sTotWV').textContent=st.totW+'%';save();layout();};
  box.querySelector('#sSub').oninput=e=>{st.subPct=+e.target.value;box.querySelector('#sSubV').textContent=st.subPct+'%';save();layout();};
  box.querySelectorAll('[data-c]').forEach(x=>x.oninput=e=>{st.players[+x.dataset.c].color=e.target.value;save();});
