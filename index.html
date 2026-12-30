@@ -133,6 +133,14 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 .tpanel .name,.tpanel .tdig{position:relative;z-index:1}
 /* 得点グラフ（オプション）：数字・名前はバーの上に。増減でなめらかに伸び縮み */
 .panel>.name,.panel>.digits,.rtot>.rval{position:relative;z-index:1}
+.gbox{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.gbox.glt{background:rgba(0,0,0,.13);box-shadow:inset 0 0 .5em rgba(0,0,0,.25)}
+.gbox.glt .tbar{box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 10px 2px rgba(0,0,0,.35)}
+.gcol .ch,.gcol .rval{text-shadow:0 0 .03em rgba(0,0,0,.95),0 0 .07em rgba(0,0,0,.85),0 .02em .12em rgba(0,0,0,.7),0 0 .22em rgba(0,0,0,.45)!important}
+.gcol .lead .ch{opacity:.12;color:#000!important;text-shadow:none!important}
+.gcol .tbar::before,.gcol .tbar.ledge::before{background:linear-gradient(to top,transparent 0%,rgba(0,0,0,.18) 50%,rgba(0,0,0,.42) 100%)}
+.gcol .tbar.hz::before,.gcol .tbar.hz.ledge::before{background:linear-gradient(to right,transparent 0%,rgba(0,0,0,.18) 50%,rgba(0,0,0,.42) 100%)}
+.gcol .name,.gcol .rname,.gcol .rgap{text-shadow:0 0 .1em #000,0 0 .25em rgba(0,0,0,.6)}
 :is(.panel:not(.tpanel),.rtot) .tbar{transition:height .35s ease,width .35s ease}  /* タイマーのバーには付けない（遅れて表示されるため） */
 .tpanel .tc{display:inline-block;text-align:center}
 /* カウントダウン音の秒数以下になったら数字のまわりを赤く光らせる */
@@ -257,7 +265,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.30-11';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.31-1';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -565,15 +573,22 @@ function bigShow(i,d,label,key){
 const DELTA_MS=1600;  /* 名前横の増減表示と中央の増減表示は同じ時間で同時に消える */
 /* トップとの差（オプション）：1位は「トップ」、それ以外は「差 −12」。合計・サブは得点、ラウンドは合計で比べる */
 /* 得点グラフ：トップを100%。マイナスがあれば一番低い点を0%、なければ0点を0%。プレイヤーカラー背景では残りを黒に */
+/* 得点グラフ（オプション）。プレイヤーカラー背景では、背景の色はそのまま、内側に余白をあけた白いバーを重ねる
+   （数字には白プレイヤーと同じ濃い影を付けて、白いバーの上でも読めるようにする）。
+   白などの明るい色のプレイヤーは、バーの通り道を少し暗くし、バーの縁に影を付けて見分けやすくする */
 function mkGraph(pn,p){if(!st.graph)return null;const th=themeOf(p),t=theme();
- const bar=document.createElement('div');bar.className='tbar';
- bar.style.background=t==='color'?p.color:t==='white'?hexA(p.color,.42):hexA(th.num,.45);
- if(t==='color'){pn.style.background=`color-mix(in srgb,${p.color} 30%,#000)`;pn.classList.add('barblk');}  /* 得点のない部分は明るさ30%のプレイヤーカラー */
- bar.style.setProperty('--bc',p.color);bar.classList.toggle('ledge',isLight(p.color));pn.prepend(bar);return bar;}
+ const box=document.createElement('div');box.className='gbox';
+ const bar=document.createElement('div');bar.className='tbar';box.append(bar);
+ if(t==='color'){bar.style.background='#fff';pn.classList.add('gcol');bar.classList.add('ledge');
+  if(isLight(p.color)){box.classList.add('glt');}}
+ else{bar.style.background=t==='white'?hexA(p.color,.42):hexA(th.num,.45);bar.style.setProperty('--bc',p.color);bar.classList.toggle('ledge',isLight(p.color));box.classList.add('gfull');}
+ pn.prepend(box);bar.box=box;return bar;}
 function renderGraph(){if(!st.graph)return;
  const vals=st.players.map(p=>st.mode==='round'?totalOf(p):p.score),top=Math.max(...vals),base=Math.min(0,...vals);
  const list=st.mode==='round'?(rEls?rEls.rows.map(r=>r&&{bar:r.bar,pn:r.tot}):[]):els.map(e=>e&&{bar:e.bar,pn:e.pn});
- list.forEach((o,i)=>{if(!o||!o.bar)return;barDir(o,BR(o.pn),st.gBarDir||'auto');setBar(o,top>base?(vals[i]-base)/(top-base):0);});}
+ list.forEach((o,i)=>{if(!o||!o.bar)return;const r=BR(o.pn);
+  if(!o.bar.box.classList.contains('gfull'))o.bar.box.style.inset=Math.round(Math.min(r.width,r.height)*0.07)+'px';
+  barDir(o,r,st.gBarDir||'auto');setBar(o,top>base?(vals[i]-base)/(top-base):0);});}
 function renderGaps(){renderGraph();const on=st.gapTop&&st.players.length>1;
  const vals=st.players.map(p=>st.mode==='round'?totalOf(p):p.score),top=Math.max(...vals);
  const spans=st.mode==='round'?(rEls?rEls.rows.map(r=>r&&r.gp):[]):els.map(e=>e&&e.gp);
