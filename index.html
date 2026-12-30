@@ -134,7 +134,6 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 /* 得点グラフ（オプション）：数字・名前はバーの上に。増減でなめらかに伸び縮み */
 .panel>.name,.panel>.digits,.rtot>.rval{position:relative;z-index:1}
 .gbox{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.gbox.glt{background:rgba(0,0,0,.13);box-shadow:inset 0 0 .5em rgba(0,0,0,.25)}
 .gbox.glt .tbar{box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 10px 2px rgba(0,0,0,.35)}
 .gcol .ch,.gcol .rval{text-shadow:0 0 .03em rgba(0,0,0,.95),0 0 .07em rgba(0,0,0,.85),0 .02em .12em rgba(0,0,0,.7),0 0 .22em rgba(0,0,0,.45)!important}
 .gcol .lead .ch{opacity:.12;color:#000!important;text-shadow:none!important}
@@ -265,7 +264,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.31-2';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.31-3';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -575,7 +574,7 @@ const DELTA_MS=1600;  /* 名前横の増減表示と中央の増減表示は同�
 /* 得点グラフ：トップを100%。マイナスがあれば一番低い点を0%、なければ0点を0%。プレイヤーカラー背景では残りを黒に */
 /* 得点グラフ（オプション）。プレイヤーカラー背景では、背景の色はそのまま、内側に余白をあけた白いバーを重ねる
    （数字には白プレイヤーと同じ濃い影を付けて、白いバーの上でも読めるようにする）。
-   白などの明るい色のプレイヤーは、バーの通り道を少し暗くし、バーの縁に影を付けて見分けやすくする */
+   白などの明るい色のプレイヤーは、バーの縁に影を付けて見分けやすくする */
 function mkGraph(pn,p){if(!st.graph)return null;const th=themeOf(p),t=theme();
  const box=document.createElement('div');box.className='gbox';
  const bar=document.createElement('div');bar.className='tbar';box.append(bar);
@@ -591,7 +590,7 @@ function renderGraph(){if(!st.graph)return;
   if(!o.bar.box.classList.contains('gfull')&&o.num){const n=BR(o.num),fs=parseFloat(getComputedStyle(o.num).fontSize)||40,pad=Math.max(4,fs*0.05),gh=fs*0.98;
    const cy=(n.top+n.bottom)/2-r.top,t=Math.max(2,cy-gh/2-pad),b=Math.max(2,r.bottom-r.top-(cy+gh/2+pad)),sx=Math.max(6,Math.min(r.width,r.height)*0.04);
    Object.assign(o.bar.box.style,{top:t+'px',bottom:b+'px',left:sx+'px',right:sx+'px'});}
-  barDir(o,r,st.gBarDir||'auto');setBar(o,top>base?(vals[i]-base)/(top-base):0);});}
+  barDir(o,r,st.gBarDir||'auto');const fr=top>base?(vals[i]-base)/(top-base):0;setBar(o,fr);o.bar.style.visibility=fr>0?'':'hidden';});}  /* 0%の時は何も出さない */
 function renderGaps(){renderGraph();const on=st.gapTop&&st.players.length>1;
  const vals=st.players.map(p=>st.mode==='round'?totalOf(p):p.score),top=Math.max(...vals);
  const spans=st.mode==='round'?(rEls?rEls.rows.map(r=>r&&r.gp):[]):els.map(e=>e&&e.gp);
