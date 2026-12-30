@@ -57,7 +57,8 @@ body.inv #bar{background:#fff}
 .ch{pointer-events:none;position:relative;z-index:1}
 .lead .ch{opacity:.16}
 /* マイナスを赤く（オプション） */
-#board.negred .isneg{color:#ff1f1f!important}
+/* マイナス（オプション）：文字色はそのまま、タイマーの残り時間が少ない時と同じ赤い光彩で囲む */
+#board.negred .isneg,#board.negred .isneg .ch{text-shadow:0 0 .03em #ff2a2a,0 0 .08em rgba(255,30,30,.95),0 0 .18em rgba(255,20,20,.8),0 0 .35em rgba(255,0,0,.6),0 0 .6em rgba(255,0,0,.4),0 0 1em rgba(255,0,0,.25),0 0 1.5em rgba(255,0,0,.12)!important}
 /* サブポイント */
 .sub{position:relative;z-index:5;flex:0 0 auto;margin:0 2% 2%;background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;line-height:1;font-variant-numeric:tabular-nums lining-nums;overflow:hidden}
 .sub .sv{position:relative;z-index:1;white-space:nowrap;text-shadow:0 0 .03em rgba(0,0,0,.55),0 .02em .09em rgba(0,0,0,.5),0 0 .18em rgba(0,0,0,.25)}
@@ -103,7 +104,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 #bigd .band{display:flex;align-items:center;justify-content:center;gap:.4em;padding:.75em .4em;white-space:nowrap;overflow:hidden;line-height:1.1}
 #bigd .bn{font-weight:800}
 #bigd .bv{line-height:1;font-variant-numeric:tabular-nums lining-nums;text-shadow:0 0 .03em rgba(0,0,0,.55),0 .02em .09em rgba(0,0,0,.5),0 0 .18em rgba(0,0,0,.25)}
-#bigd .bv.isneg{color:#ff1f1f!important}
+#bigd .bv.isneg{text-shadow:0 0 .03em #ff2a2a,0 0 .08em rgba(255,30,30,.95),0 0 .18em rgba(255,20,20,.8),0 0 .35em rgba(255,0,0,.6),0 0 .6em rgba(255,0,0,.4),0 0 1em rgba(255,0,0,.25),0 0 1.5em rgba(255,0,0,.12)!important}
 .rh{display:flex;align-items:center;justify-content:center;color:#8a8a90;font-weight:700;white-space:nowrap;overflow:hidden;min-width:0}
 .rcell{position:relative;display:flex;min-width:0;min-height:0;border-radius:6px;overflow:hidden}
 .rcell .digits{flex:1;padding:0;text-shadow:0 0 .05em #fff,0 0 .12em #fff,0 0 .22em rgba(255,255,255,.8)}
@@ -256,7 +257,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.30-6';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.30-7';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
