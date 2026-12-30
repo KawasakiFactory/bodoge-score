@@ -251,7 +251,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.30-3';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.30-4';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -1212,7 +1212,7 @@ function drawSettings(){
 
   <label style="color:#eee;min-width:0"><input type="checkbox" id="sBig"${st.bigDelta?' checked':''}> 増減を画面中央に大きく表示</label>
   <label style="color:#eee;min-width:0"><input type="checkbox" id="sBigSub"${st.bigSub?' checked':''}> サブ得点も中央表示する</label>
-  <label style="color:#eee;min-width:0"><input type="checkbox" id="sGap"${st.gapTop?' checked':''}> トップとの差を表示</label></div>
+  <label style="color:#eee;min-width:0"><input type="checkbox" id="sGapTop"${st.gapTop?' checked':''}> トップとの差を表示</label></div>
  <div class="row"><label>背景</label><select id="sTheme"><option value="color"${theme()==='color'?' selected':''}>プレイヤーカラー（白文字）</option><option value="white"${theme()==='white'?' selected':''}>白背景（色文字）</option><option value="black"${theme()==='black'?' selected':''}>黒背景（色文字）</option></select></div>
  <div style="margin-top:14px;color:#aaa;font-size:14px">プレイヤー（色・名前・合計モードの得点）</div>
  ${st.players.map((p,i)=>`
@@ -1267,7 +1267,7 @@ function drawSettings(){
  box.querySelector('#sTWarn').onchange=e=>{const v=Math.max(0,Math.min(60,parseInt(e.target.value,10)||0));e.target.value=v;st.tWarn=v;save();};
  box.querySelector('#sTheme').onchange=e=>{st.theme=e.target.value;delete st.invert;save();build();};
  box.querySelector('#sBigSub').onchange=e=>{st.bigSub=e.target.checked;save();};
- box.querySelector('#sGap').onchange=e=>{st.gapTop=e.target.checked;save();renderGaps();};
+ box.querySelector('#sGapTop').onchange=e=>{st.gapTop=e.target.checked;save();renderGaps();};
  box.querySelector('#sNegRed').onchange=e=>{st.negRed=e.target.checked;save();board.classList.toggle('negred',st.negRed);};
  box.querySelector('#sSubStyle').onchange=e=>{st.subStyle=e.target.value;save();build();drawSettings();};
  const emI=box.querySelector('#sEmoji');if(emI)emI.oninput=e=>{st.subEmoji=firstGrapheme(e.target.value);save();build();};
