@@ -50,7 +50,8 @@ body.inv #bar{background:#fff}
 .digit{flex:1 1 0;min-width:0}
 /* 小数第一位（麻雀用・オプション）：幅は半分、数字は50%で下にそろえ、前に小数点 */
 .digit.dec{flex:.6 1 0}
-.digit.dec .ch{font-size:.5em;transform:translateY(.5em)}  /* 下端を大きい数字の下端にそろえる */
+.digit.dec .ch{font-size:.5em;transform:translateY(.5em)}
+.tdec{font-size:.5em}  /* 下端を大きい数字の下端にそろえる */
 .digit.dec .ch::before{content:'.';}
 .sign{flex:0 0 auto}
 .ch{pointer-events:none;position:relative;z-index:1}
@@ -248,7 +249,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.30-1';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.30-2';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -353,7 +354,7 @@ function fontAvailable(stack){
 const NAME_FONTS=()=>[['自動（数字のフォントに合わせる）','']].concat(FONTS.filter(f=>!f[2]&&f[1]!=='custom'&&(fontAvailable(f[1])||st.nameFont===f[0])));
 function nameFontStack(){const f=NAME_FONTS().find(x=>x[0]===st.nameFont);if(f&&f[1])return f[1];return isDigital()?plainFont:fontStack();}
 function roundsOf(p){if(!Array.isArray(p.rounds))p.rounds=[];while(p.rounds.length<st.rounds)p.rounds.push(0);if(p.rounds.length>st.rounds)p.rounds.length=st.rounds;return p.rounds;}
-const totalOf=p=>roundsOf(p).reduce((a,b)=>a+b,0);
+const totalOf=p=>Math.round(roundsOf(p).reduce((a,b)=>a+b,0)*10)/10;
 /* 現在フォントの数字幅（em比）を実測 */
 let ratio=0.6;
 function measure(){try{const c=document.createElement('canvas').getContext('2d');
@@ -550,7 +551,7 @@ function bigShow(i,d,label,key){
 }
 const DELTA_MS=1600;  /* 名前横の増減表示と中央の増減表示は同じ時間で同時に消える */
 /* 小数ありの時は小数第一位まで（例 +2.5、+10.0） */
-const fmtN=v=>st.dec&&(st.mode==='total'||st.mode==='sub')?v.toFixed(1):String(v);
+const fmtN=v=>st.dec&&st.mode!=='timer'?v.toFixed(1):String(v);
 function showDelta(i,d){
  const e=els[i];e.acc+=d;
  e.acc=Math.round(e.acc*10)/10;e.dl.textContent=(e.acc>0?'+':e.acc<0?'−':'±')+fmtN(Math.abs(e.acc));
@@ -580,7 +581,7 @@ function buildRound(){
   rs.forEach((_,r)=>{
    const cell=document.createElement('div');cell.className='rcell';
    cell.style.background=tc;cell.style.color='#111';  /* ラウンド欄は背景が薄いので常に黒 */
-   const d=makeDigits(st.rdigits,dv=>rtap(i,r,dv));cell.append(d.dg);board.append(cell);
+   const d=st.dec?makeDigits(st.rdigits+1,dv=>rtap(i,r,dv/10),true):makeDigits(st.rdigits,dv=>rtap(i,r,dv));cell.append(d.dg);board.append(cell);
    row.cells.push({cell,dg:d.dg,cells:d.cells});
   });
   rEls.rows.push(row);
@@ -612,12 +613,14 @@ rnmIn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clos
 rnm.addEventListener('pointerdown',e=>{if(e.target===rnm)closeRename();});
 function renderRow(i){
  const row=rEls&&rEls.rows[i];if(!row)return;const p=st.players[i];
- roundsOf(p).forEach((v,r)=>paint(row.cells[r].cells,v,row.cells[r].dg));
- const t=totalOf(p);row.val.textContent=(t<0?minusChar():'')+Math.abs(t);row.val.classList.toggle('isneg',t<0);
+ roundsOf(p).forEach((v,r)=>st.dec?paint(row.cells[r].cells,Math.round(v*10),row.cells[r].dg,2):paint(row.cells[r].cells,v,row.cells[r].dg));
+ const t=totalOf(p);
+ if(st.dec){const a=Math.abs(t).toFixed(1).split('.');row.val.innerHTML=(t<0?minusChar():'')+a[0]+'<span class="tdec">.'+a[1]+'</span>';}  /* 小数点以下は50% */
+ else row.val.textContent=(t<0?minusChar():'')+Math.abs(t);row.val.classList.toggle('isneg',t<0);
  if(row.val.textContent.length>unitsT)layoutRound();
 }
 function rtap(i,r,d){
- const p=st.players[i],rs=roundsOf(p);const nv=clampD(rs[r]+d,st.rdigits);
+ const p=st.players[i],rs=roundsOf(p);const nv=clampD(Math.round((rs[r]+d)*10)/10,st.rdigits);
  if(nv===rs[r])return;
  undo.push({i,r,v:rs[r]});if(undo.length>300)undo.shift();
  const real=nv-rs[r];rs[r]=nv;save();renderRow(i);bigShow(i,real,roundName(r),'r'+i+'_'+r);
@@ -678,7 +681,7 @@ let unitsT=3;
 function layoutRound(){
  if(!rEls||!rEls.rows.length)return;
  const D=st.rdigits;
- unitsT=Math.max(D+1,...rEls.rows.map(r=>r.val.textContent.length));
+ unitsT=Math.max(D+1,...rEls.rows.map(r=>r.val.textContent.length-(st.dec?1.2:0)));  /* 小数点以下は半分の大きさなので少なめに数える */
 
  /* 合計欄の幅は設定の％（操作ボタンが収まる幅は確保）、残りをラウンド数で等分 */
  board.style.gridTemplateColumns=`${st.totW||20}% repeat(${st.rounds},minmax(0,1fr))`;
@@ -689,7 +692,7 @@ function layoutRound(){
  const h=tc.height;const nf=Math.min(h*0.3,Math.max(9,Math.min(18,h*0.17))*nameK()),top=nf*1.5;
  const k=ratio*1.04;
  let f=Math.min((h-top)*0.86,tc.width*0.9/unitsT/k);
- if(rc)f=Math.min(f,rc.width*0.84/D/k);
+ const Dd=D+(st.dec?0.6:0);if(rc)f=Math.min(f,rc.width*0.84/Dd/k);
  f=Math.max(8,f*sc());
  const vpad=Math.max(0,(h-top-f)/2);
  rEls.rows.forEach(row=>{
@@ -700,7 +703,7 @@ function layoutRound(){
   row.cells.forEach(o=>{
    const w=BR(o.cell).width;
    /* 桁の間隔：詰める＝数字を寄せて表示、広げる＝横幅を桁数で等分した区画の中央（操作範囲はどちらも等分） */
-   const px=tight()?Math.max(w*0.03,(w-D*f*k*1.12)/2):w*0.03;
+   const px=tight()?Math.max(w*0.03,(w-Dd*f*k*1.12)/2):w*0.03;
    o.dg.style.padding=`${top+vpad}px ${px}px ${vpad}px`;
    o.dg.style.fontSize=f+'px';
    extendHits(o.dg,o.cell);
@@ -1142,7 +1145,7 @@ function drawSettings(){
  <div class="row"><label>並び（縦×横）</label>${step('rm',g.r,'rp')}<span style="font-size:20px">×</span>${step('cm',g.c,'cp')}
   <button data-a="auto">${st.rows?'自動に戻す':'自動（現在）'}</button></div>
  <div class="row"><label>桁数</label>${step('dm',st.digits,'dp')}<span class="rng">範囲 ${minVal()} 〜 ${maxVal()}</span></div>
- <div class="row"><label>小数点</label><label class="chk"><input type="checkbox" id="sDec"${st.dec?' checked':''}> 小数第一位を表示（麻雀用など。サブポイントモードでも使う）</label></div>
+ <div class="row"><label>小数点</label><label class="chk"><input type="checkbox" id="sDec"${st.dec?' checked':''}> 小数第一位を表示（麻雀用など。サブポイント・ラウンドモードでも使う）</label></div>
  <div class="sec sep">ラウンド合計モード</div>
  <div class="row"><label>ラウンド数</label>${step('nm',st.rounds,'np')}</div>
  <div class="row"><label>1ラウンドの桁数</label>${step('qm',st.rdigits,'qp')}<span class="rng">範囲 ${rr.min} 〜 ${rr.max}</span></div>
@@ -1257,7 +1260,7 @@ function drawSettings(){
  box.querySelector('#sSubStyle').onchange=e=>{st.subStyle=e.target.value;save();build();drawSettings();};
  const emI=box.querySelector('#sEmoji');if(emI)emI.oninput=e=>{st.subEmoji=firstGrapheme(e.target.value);save();build();};
  box.querySelectorAll('[data-em]').forEach(x=>x.onclick=()=>{st.subEmoji=x.dataset.em;save();build();drawSettings();});
- box.querySelector('#sDec').onchange=e=>{st.dec=e.target.checked;if(!st.dec)st.players.forEach(p=>{p.score=Math.round(p.score);});save();build();};
+ box.querySelector('#sDec').onchange=e=>{st.dec=e.target.checked;if(!st.dec)st.players.forEach(p=>{p.score=Math.round(p.score);if(Array.isArray(p.rounds))p.rounds=p.rounds.map(v=>Math.round(v||0));});save();build();};
  box.querySelector('#sTotW').oninput=e=>{st.totW=+e.target.value;box.querySelector('#sTotWV').textContent=st.totW+'%';save();layout();};
  box.querySelector('#sSub').oninput=e=>{st.subPct=+e.target.value;box.querySelector('#sSubV').textContent=st.subPct+'%';save();layout();};
  box.querySelectorAll('[data-c]').forEach(x=>x.oninput=e=>{st.players[+x.dataset.c].color=e.target.value;save();});
