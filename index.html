@@ -264,7 +264,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.31-3';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.31-4';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -578,19 +578,24 @@ const DELTA_MS=1600;  /* 名前横の増減表示と中央の増減表示は同�
 function mkGraph(pn,p){if(!st.graph)return null;const th=themeOf(p),t=theme();
  const box=document.createElement('div');box.className='gbox';
  const bar=document.createElement('div');bar.className='tbar';box.append(bar);
- if(t==='color'){bar.style.background='#fff';pn.classList.add('gcol');bar.classList.add('ledge');
-  if(isLight(p.color)){box.classList.add('glt');}}
+ if(t==='color'){const lt=isLight(p.color);bar.style.background=lt?'#fff':'rgba(255,255,255,.5)';pn.classList.add('gcol');bar.classList.add('ledge');  /* 白いバーは半透明。白系プレイヤーだけ不透明 */
+  if(lt){box.classList.add('glt');}}
  else{bar.style.background=t==='white'?hexA(p.color,.42):hexA(th.num,.45);bar.style.setProperty('--bc',p.color);bar.classList.toggle('ledge',isLight(p.color));box.classList.add('gfull');}
- pn.prepend(box);bar.box=box;return bar;}
+ pn.prepend(box);bar.box=box;gObs&&gObs.observe(pn);return bar;}
+/* 枠の大きさが変わったら（設定の変更・画面の回転など）すぐにバーを合わせ直す */
+const gObs=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(!gRaf)gRaf=requestAnimationFrame(()=>{gRaf=0;renderGraph();});}):null;let gRaf=0;
 function renderGraph(){if(!st.graph)return;
  const vals=st.players.map(p=>st.mode==='round'?totalOf(p):p.score),top=Math.max(...vals),base=Math.min(0,...vals);
  const list=st.mode==='round'?(rEls?rEls.rows.map(r=>r&&{bar:r.bar,pn:r.tot,num:r.val}):[]):els.map(e=>e&&{bar:e.bar,pn:e.pn,num:e.cells&&e.cells[0]&&e.cells[0].ch});
  list.forEach((o,i)=>{if(!o||!o.bar)return;const r=BR(o.pn);
-  /* 白いバーの高さは数字の高さに合わせ、周りの光彩の分だけ少し余裕をとる。左右は枠の端から少し内側 */
-  if(!o.bar.box.classList.contains('gfull')&&o.num){const n=BR(o.num),fs=parseFloat(getComputedStyle(o.num).fontSize)||40,pad=Math.max(4,fs*0.05),gh=fs*0.98;
-   const cy=(n.top+n.bottom)/2-r.top,t=Math.max(2,cy-gh/2-pad),b=Math.max(2,r.bottom-r.top-(cy+gh/2+pad)),sx=Math.max(6,Math.min(r.width,r.height)*0.04);
-   Object.assign(o.bar.box.style,{top:t+'px',bottom:b+'px',left:sx+'px',right:sx+'px'});}
-  barDir(o,r,st.gBarDir||'auto');const fr=top>base?(vals[i]-base)/(top-base):0;setBar(o,fr);o.bar.style.visibility=fr>0?'':'hidden';});}  /* 0%の時は何も出さない */
+  /* 向き：自動なら枠の縦と横の長い方へ伸ばす */
+  barDir(o,r,st.gBarDir||'auto',1);
+  /* 伸びる方向は枠の端から端まで。それと直角の方向は数字の大きさに合わせ、光彩の分だけ少し余裕をとる */
+  if(!o.bar.box.classList.contains('gfull')&&o.num){const n=BR(o.num),fs=parseFloat(getComputedStyle(o.num).fontSize)||40,pad=Math.max(4,fs*0.05),gh=fs*0.98,hz=o.bar.classList.contains('hz');
+   if(hz){const cy=(n.top+n.bottom)/2-r.top;Object.assign(o.bar.box.style,{top:Math.max(0,cy-gh/2-pad)+'px',bottom:Math.max(0,r.bottom-r.top-(cy+gh/2+pad))+'px',left:'0px',right:'0px'});}
+   else{const dg=o.num.closest('.digits')||o.num,a=BR(dg.firstElementChild&&dg.classList.contains('digits')?dg.firstElementChild.querySelector('.ch'):o.num),z=BR(dg.classList.contains('digits')?dg.lastElementChild.querySelector('.ch'):o.num);
+    Object.assign(o.bar.box.style,{top:'0px',bottom:'0px',left:Math.max(0,a.left-r.left-pad)+'px',right:Math.max(0,r.right-z.right-pad)+'px'});}}
+  const fr=top>base?(vals[i]-base)/(top-base):0;setBar(o,fr);o.bar.style.visibility=fr>0?'':'hidden';});}  /* 0%の時は何も出さない */
 function renderGaps(){renderGraph();const on=st.gapTop&&st.players.length>1;
  const vals=st.players.map(p=>st.mode==='round'?totalOf(p):p.score),top=Math.max(...vals);
  const spans=st.mode==='round'?(rEls?rEls.rows.map(r=>r&&r.gp):[]):els.map(e=>e&&e.gp);
@@ -881,7 +886,7 @@ function buildTimer(){
  layoutTimer();tRender();
 }
 /* 残り時間バーの向き：上から減る（縦）／右から減る（横）。自動のときは枠が横長（幅が高さの1.6倍以上）なら横 */
-function barDir(e,r,d0){const d=d0||st.tBarDir||'auto';const hz=d==='right'||(d==='auto'&&r.width>=r.height*1.6);e.bar.classList.toggle('hz',hz);}
+function barDir(e,r,d0,k){const d=d0||st.tBarDir||'auto';const hz=d==='right'||(d==='auto'&&r.width>=r.height*(k||1.6));e.bar.classList.toggle('hz',hz);}
 function setBar(e,f){f=(Math.max(0,Math.min(1,f))*100)+'%';
  if(e.bar.classList.contains('hz')){e.bar.style.width=f;e.bar.style.height='100%';}else{e.bar.style.height=f;e.bar.style.width='';}}
 const kSec=()=>(+st.tH||0)*3600+(+st.tM||0)*60+(+st.tS||0);
@@ -1180,6 +1185,9 @@ let resetArm=false;
 /* 設定画面の「詳細設定」：普段は折りたたみ、🔽で開く（開閉はアプリを開いている間だけ覚える） */
 const advOpen={round:false,sub:false,timer:false,disp:false};
 const advBtn=k=>`<div class="row advt"><button class="advb" data-adv="${k}">詳細設定 ${advOpen[k]?'🔼':'🔽'}</button></div>`;
+/* 設定を変えたら、得点バーをすぐに合わせ直す */
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('.box'))requestAnimationFrame(()=>requestAnimationFrame(renderGraph));},true);
+document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('.box'))requestAnimationFrame(()=>requestAnimationFrame(renderGraph));},true);
 function drawSettings(){
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const g=calcGrid();if(st.mode!=='round')grid=g;
