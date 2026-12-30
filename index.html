@@ -117,19 +117,22 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 .tpanel{grid-column:1/-1;grid-row:1/-1;cursor:pointer}
 .tpanel.ckp{grid-column:auto;grid-row:auto;transition:opacity .2s}
 .tpanel.ckp.act{z-index:2}
-.tpanel .tbar{position:absolute;left:0;right:0;bottom:0;height:100%;z-index:0;pointer-events:none}
-.tpanel .tbar.hz{left:0;right:auto;top:0;bottom:0;width:100%}
-.tpanel .tbar.hz::before{left:auto;right:0;top:0;bottom:0;width:var(--edge);height:auto;
+:is(.tpanel,.panel,.rtot) .tbar{position:absolute;left:0;right:0;bottom:0;height:100%;z-index:0;pointer-events:none}
+:is(.tpanel,.panel,.rtot) .tbar.hz{left:0;right:auto;top:0;bottom:0;width:100%}
+:is(.tpanel,.panel,.rtot) .tbar.hz::before{left:auto;right:0;top:0;bottom:0;width:var(--edge);height:auto;
  background:linear-gradient(to right,transparent 0%,color-mix(in srgb,var(--bc,#ff2020) 75%,#fff) 45%,color-mix(in srgb,var(--bc,#ff2020) 45%,#fff) 100%)}
 /* 白に近い色：端（フチ）を黒にして、内側へ向かってバーの色（白）に溶けるグラデーション */
-.tpanel .tbar.ledge::before{background:linear-gradient(to top,transparent 0%,rgba(0,0,0,.35) 55%,#000 100%)}
-.tpanel .tbar.hz.ledge::before{background:linear-gradient(to right,transparent 0%,rgba(0,0,0,.35) 55%,#000 100%)}
-.tpanel.barblk .name{color:#fff!important;text-shadow:0 0 .1em #000,0 0 .25em rgba(0,0,0,.7)}
+:is(.tpanel,.panel,.rtot) .tbar.ledge::before{background:linear-gradient(to top,transparent 0%,rgba(0,0,0,.35) 55%,#000 100%)}
+:is(.tpanel,.panel,.rtot) .tbar.hz.ledge::before{background:linear-gradient(to right,transparent 0%,rgba(0,0,0,.35) 55%,#000 100%)}
+.panel.barblk .name,.rtot.barblk .rname,.rtot.barblk .rgap,.tpanel.barblk .name{color:#fff!important;text-shadow:0 0 .1em #000,0 0 .25em rgba(0,0,0,.7)}
 /* バーの境目：外側に光を出さず、バーの端の内側だけを明るいプレイヤーカラーのグラデーションにして、端はくっきり切る */
-.tpanel .tbar{--edge:clamp(8px,2.6vmin,28px)}
-.tpanel .tbar::before{content:"";position:absolute;left:0;right:0;top:0;height:var(--edge);
+:is(.tpanel,.panel,.rtot) .tbar{--edge:clamp(8px,2.6vmin,28px)}
+:is(.tpanel,.panel,.rtot) .tbar::before{content:"";position:absolute;left:0;right:0;top:0;height:var(--edge);
  background:linear-gradient(to top,transparent 0%,color-mix(in srgb,var(--bc,#ff2020) 75%,#fff) 45%,color-mix(in srgb,var(--bc,#ff2020) 45%,#fff) 100%)}
 .tpanel .name,.tpanel .tdig{position:relative;z-index:1}
+/* 得点グラフ（オプション）：数字・名前はバーの上に。増減でなめらかに伸び縮み */
+.panel>.name,.panel>.digits,.rtot>.rval{position:relative;z-index:1}
+:is(.panel,.rtot) .tbar{transition:height .35s ease,width .35s ease}
 .tpanel .tc{display:inline-block;text-align:center}
 /* カウントダウン音の秒数以下になったら数字のまわりを赤く光らせる */
 .tpanel .tdig.warn,.dkg .tdig.warn,.tpanel .tdig.lightbg.warn{text-shadow:0 0 .03em #ff2a2a,0 0 .08em rgba(255,30,30,.95),0 0 .18em rgba(255,20,20,.8),0 0 .35em rgba(255,0,0,.6),0 0 .6em rgba(255,0,0,.4),0 0 1em rgba(255,0,0,.25),0 0 1.5em rgba(255,0,0,.12)!important}
@@ -253,7 +256,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.30-5';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.30-6';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -294,7 +297,7 @@ const FONTS=[
 ];
 const defPlayer=i=>({name:'プレイヤー'+(i+1),color:PALETTE[i%PALETTE.length],score:0,rounds:[]});
 let st={digits:3,font:2,customFont:'',bold:true,lines:true,neg:true,scale:100,rows:null,cols:null,
-  mode:'total',rounds:5,rdigits:2,subPct:30,totW:20,theme:'color',bigSub:false,dec:false,gapTop:false,kColor:'#d63a3a',tType:'turn',tH:0,tM:0,tS:30,tRotate:true,tSound:true,tWarn:5,tCenti:true,tBar:true,tFischer:false,tInc:5,tBzPat:'long',tBzHz:116,tBzLen:1.0,tBarDir:'auto',tCsPct:50,turnIdx:0,bigDelta:true,nameFont:'',nameScale:100,negRed:true,subStyle:'emoji',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
+  mode:'total',rounds:5,rdigits:2,subPct:30,totW:20,theme:'color',bigSub:false,dec:false,gapTop:false,graph:false,kColor:'#d63a3a',tType:'turn',tH:0,tM:0,tS:30,tRotate:true,tSound:true,tWarn:5,tCenti:true,tBar:true,tFischer:false,tInc:5,tBzPat:'long',tBzHz:116,tBzLen:1.0,tBarDir:'auto',tCsPct:50,turnIdx:0,bigDelta:true,nameFont:'',nameScale:100,negRed:true,subStyle:'emoji',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.invert&&!s.theme)s.theme='white';if(s&&Array.isArray(s.players)){/* 保存データの版ごとのフォント番号の移行（古い版のときだけ1回だけ行う）。
    v4の版には読み込むたびに番号がずれる不具合があったので、v4で保存されたフォントは初期フォントに戻す */
  const v=+s.v||1;
@@ -468,7 +471,8 @@ function buildTotal(){
    pn.append(sb);
   }
   board.append(pn);
-  els.push({gp,pn,nm,t,dl,dg,cells,sb,sv,se:sb?sb.querySelector('.se'):null,acc:0,timer:null});
+  const bar=mkGraph(pn,p);
+  els.push({bar,gp,pn,nm,t,dl,dg,cells,sb,sv,se:sb?sb.querySelector('.se'):null,acc:0,timer:null});
  });
  layout();
  st.players.forEach((_,i)=>render(i));
@@ -556,7 +560,17 @@ function bigShow(i,d,label,key){
 }
 const DELTA_MS=1600;  /* 名前横の増減表示と中央の増減表示は同じ時間で同時に消える */
 /* トップとの差（オプション）：1位は「トップ」、それ以外は「差 −12」。合計・サブは得点、ラウンドは合計で比べる */
-function renderGaps(){const on=st.gapTop&&st.players.length>1;
+/* 得点グラフ：トップを100%。マイナスがあれば一番低い点を0%、なければ0点を0%。プレイヤーカラー背景では残りを黒に */
+function mkGraph(pn,p){if(!st.graph)return null;const th=themeOf(p),t=theme();
+ const bar=document.createElement('div');bar.className='tbar';
+ bar.style.background=t==='color'?p.color:t==='white'?hexA(p.color,.42):hexA(th.num,.45);
+ if(t==='color'){pn.style.background='#000';pn.classList.add('barblk');}
+ bar.style.setProperty('--bc',p.color);bar.classList.toggle('ledge',isLight(p.color));pn.prepend(bar);return bar;}
+function renderGraph(){if(!st.graph)return;
+ const vals=st.players.map(p=>st.mode==='round'?totalOf(p):p.score),top=Math.max(...vals),base=Math.min(0,...vals);
+ const list=st.mode==='round'?(rEls?rEls.rows.map(r=>r&&{bar:r.bar,pn:r.tot}):[]):els.map(e=>e&&{bar:e.bar,pn:e.pn});
+ list.forEach((o,i)=>{if(!o||!o.bar)return;barDir(o,BR(o.pn));setBar(o,top>base?(vals[i]-base)/(top-base):0);});}
+function renderGaps(){renderGraph();const on=st.gapTop&&st.players.length>1;
  const vals=st.players.map(p=>st.mode==='round'?totalOf(p):p.score),top=Math.max(...vals);
  const spans=st.mode==='round'?(rEls?rEls.rows.map(r=>r&&r.gp):[]):els.map(e=>e&&e.gp);
  spans.forEach((sp,i)=>{if(!sp)return;if(!on){sp.textContent='';return;}
@@ -589,7 +603,7 @@ function buildRound(){
   val.classList.add('shadownum');
   if(isLight(p.color)&&theme()==='color')val.classList.add('lightbg');
   const rg=document.createElement('span');rg.className='rgap';rg.style.fontFamily=nameFontStack();
-  tot.append(nm,rg,val);board.append(tot);row.tot=tot;row.nm=nm;row.val=val;row.gp=rg;
+  tot.append(nm,rg,val);board.append(tot);row.tot=tot;row.nm=nm;row.val=val;row.gp=rg;row.bar=mkGraph(tot,p);
   rs.forEach((_,r)=>{
    const cell=document.createElement('div');cell.className='rcell';
    cell.style.background=tc;cell.style.color='#111';  /* ラウンド欄は背景が薄いので常に黒 */
@@ -659,12 +673,12 @@ function calcGrid(){
 }
 function layout(){
  if(!st.players.length)return;
- if(st.mode==='round')return layoutRound();
+ if(st.mode==='round'){layoutRound();renderGraph();return;}
  if(st.mode==='timer')return layoutTimer();
  grid=calcGrid();
  board.style.gridTemplateColumns=`repeat(${grid.c},1fr)`;
  board.style.gridTemplateRows=`repeat(${grid.r},1fr)`;
- els.forEach((_,i)=>sizePanel(i));
+ els.forEach((_,i)=>sizePanel(i));renderGraph();
 }
 function sizePanel(i){
  const e=els[i];if(!e)return;const r=BR(e.pn);
@@ -1213,7 +1227,8 @@ function drawSettings(){
   <label><input type="checkbox" id="sBig"${st.bigDelta?' checked':''}> 増減を画面中央に大きく表示</label>
   <label><input type="checkbox" id="sBigSub"${st.bigSub?' checked':''}> サブ得点も中央表示する</label>
   <label><input type="checkbox" id="sGapTop"${st.gapTop?' checked':''}> トップとの差を表示</label>
-  <label><input type="checkbox" id="sDec"${st.dec?' checked':''}> 小数第一位を表示（麻雀用など）</label></div></div>
+  <label><input type="checkbox" id="sDec"${st.dec?' checked':''}> 小数第一位を表示（麻雀用など）</label>
+  <label><input type="checkbox" id="sGraph"${st.graph?' checked':''}> 得点をバーで表示（トップを100%）</label></div></div>
  <div class="row"><label>背景</label><select id="sTheme"><option value="color"${theme()==='color'?' selected':''}>プレイヤーカラー（白文字）</option><option value="white"${theme()==='white'?' selected':''}>白背景（色文字）</option><option value="black"${theme()==='black'?' selected':''}>黒背景（色文字）</option></select></div>
  <div style="margin-top:14px;color:#aaa;font-size:14px">プレイヤー（色・名前・合計モードの得点）</div>
  ${st.players.map((p,i)=>`
@@ -1268,6 +1283,7 @@ function drawSettings(){
  box.querySelector('#sTWarn').onchange=e=>{const v=Math.max(0,Math.min(60,parseInt(e.target.value,10)||0));e.target.value=v;st.tWarn=v;save();};
  box.querySelector('#sTheme').onchange=e=>{st.theme=e.target.value;delete st.invert;save();build();};
  box.querySelector('#sBigSub').onchange=e=>{st.bigSub=e.target.checked;save();};
+ box.querySelector('#sGraph').onchange=e=>{st.graph=e.target.checked;save();build();};
  box.querySelector('#sGapTop').onchange=e=>{st.gapTop=e.target.checked;save();renderGaps();};
  box.querySelector('#sNegRed').onchange=e=>{st.negRed=e.target.checked;save();board.classList.toggle('negred',st.negRed);};
  box.querySelector('#sSubStyle').onchange=e=>{st.subStyle=e.target.value;save();build();drawSettings();};
