@@ -108,6 +108,8 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 .rcell{position:relative;display:flex;min-width:0;min-height:0;border-radius:6px;overflow:hidden}
 .rcell .digits{flex:1;padding:0;text-shadow:0 0 .05em #fff,0 0 .12em #fff,0 0 .22em rgba(255,255,255,.8)}
 .rtot{position:relative;display:flex;align-items:center;justify-content:flex-end;border-radius:6px;overflow:hidden;min-width:0;min-height:0;line-height:1;font-variant-numeric:tabular-nums lining-nums}
+.box .opts{display:flex;flex-direction:column;gap:10px;flex:1;min-width:0}
+.box .opts label{color:#eee;min-width:0;display:flex;align-items:center;gap:6px}
 .gapt{margin-left:auto;flex-shrink:0;font-variant-numeric:tabular-nums;opacity:.9}
 .rtot .rgap{position:absolute;right:.5em;top:.35em;font-weight:700;opacity:.9;white-space:nowrap;line-height:1.1;z-index:2}
 .rtot .rname{position:absolute;left:.5em;top:.35em;font-weight:700;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92%;line-height:1.1}
@@ -251,7 +253,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.30-4';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.30-5';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -1155,7 +1157,6 @@ function drawSettings(){
  <div class="row"><label>並び（縦×横）</label>${step('rm',g.r,'rp')}<span style="font-size:20px">×</span>${step('cm',g.c,'cp')}
   <button data-a="auto">${st.rows?'自動に戻す':'自動（現在）'}</button></div>
  <div class="row"><label>桁数</label>${step('dm',st.digits,'dp')}<span class="rng">範囲 ${minVal()} 〜 ${maxVal()}</span></div>
- <div class="row"><label>小数点</label><label class="chk"><input type="checkbox" id="sDec"${st.dec?' checked':''}> 小数第一位を表示（麻雀用など。サブポイント・ラウンドモードでも使う）</label></div>
  <div class="sec sep">ラウンド合計モード</div>
  <div class="row"><label>ラウンド数</label>${step('nm',st.rounds,'np')}</div>
  <div class="row"><label>1ラウンドの桁数</label>${step('qm',st.rdigits,'qp')}<span class="rng">範囲 ${rr.min} 〜 ${rr.max}</span></div>
@@ -1207,12 +1208,12 @@ function drawSettings(){
  <div class="row"><label>桁の間隔</label><select id="sGap"><option value="tight"${st.gap!=='wide'?' selected':''}>詰める（数字として読みやすい）</option><option value="wide"${st.gap==='wide'?' selected':''}>広げる（枠を桁数で等分）</option></select><span class="rng">タップできる範囲はどちらも等分のまま</span></div>
  <div class="row"><label>区切り線</label><label style="color:#eee;min-width:0"><input type="checkbox" id="sLines"${st.lines?' checked':''}> 区切り線</label></div>
  </div>
- <div class="row"><label>その他</label>
-  <label style="color:#eee;min-width:0"><input type="checkbox" id="sNegRed"${st.negRed?' checked':''}> マイナスの数値は赤文字</label>
-
-  <label style="color:#eee;min-width:0"><input type="checkbox" id="sBig"${st.bigDelta?' checked':''}> 増減を画面中央に大きく表示</label>
-  <label style="color:#eee;min-width:0"><input type="checkbox" id="sBigSub"${st.bigSub?' checked':''}> サブ得点も中央表示する</label>
-  <label style="color:#eee;min-width:0"><input type="checkbox" id="sGapTop"${st.gapTop?' checked':''}> トップとの差を表示</label></div>
+ <div class="row" style="align-items:flex-start"><label>その他</label><div class="opts">
+  <label><input type="checkbox" id="sNegRed"${st.negRed?' checked':''}> マイナスの数値は赤文字</label>
+  <label><input type="checkbox" id="sBig"${st.bigDelta?' checked':''}> 増減を画面中央に大きく表示</label>
+  <label><input type="checkbox" id="sBigSub"${st.bigSub?' checked':''}> サブ得点も中央表示する</label>
+  <label><input type="checkbox" id="sGapTop"${st.gapTop?' checked':''}> トップとの差を表示</label>
+  <label><input type="checkbox" id="sDec"${st.dec?' checked':''}> 小数第一位を表示（麻雀用など）</label></div></div>
  <div class="row"><label>背景</label><select id="sTheme"><option value="color"${theme()==='color'?' selected':''}>プレイヤーカラー（白文字）</option><option value="white"${theme()==='white'?' selected':''}>白背景（色文字）</option><option value="black"${theme()==='black'?' selected':''}>黒背景（色文字）</option></select></div>
  <div style="margin-top:14px;color:#aaa;font-size:14px">プレイヤー（色・名前・合計モードの得点）</div>
  ${st.players.map((p,i)=>`
