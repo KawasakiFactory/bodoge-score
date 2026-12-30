@@ -257,7 +257,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.30-8';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.30-9';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -403,9 +403,12 @@ function extendHits(dg,box){
  const cr=BR(box),f=BR(ds[0]),l=BR(ds[ds.length-1]);
  dg.style.setProperty('--et',Math.max(0,f.top-cr.top)+'px');
  dg.style.setProperty('--eb',Math.max(0,cr.bottom-f.bottom)+'px');
- /* 左右方向：枠の横幅を桁数で等分し、各桁の操作領域をその区画ぴったりにする（数字の見た目の位置によらず同じ幅） */
- const ws=[...ds].map(d=>+(d.dataset.w||1)),tw=ws.reduce((a,b)=>a+b,0);let acc=0;  /* 小数第一位の桁は幅0.6の重み */
- [...ds].forEach((d,k)=>{const r=k===0?f:k===ds.length-1?l:BR(d),x0=cr.left+cr.width*acc/tw;acc+=ws[k];const x1=cr.left+cr.width*acc/tw;
+ /* 枠の横幅を桁数で等分した境目を使う。ただし横に広い枠では等分の境目が数字から離れすぎるので、
+    境目は「隣り合う2つの数字の間（数字の端から少し内側まで）」に収める。両端の桁は枠の端まで */
+ const ws=[...ds].map(d=>+(d.dataset.w||1)),tw=ws.reduce((a,b)=>a+b,0),rs=[...ds].map((d,k)=>k===0?f:k===ds.length-1?l:BR(d));
+ const bd=[];let acc=0;
+ for(let k=0;k<ds.length-1;k++){acc+=ws[k];const e=cr.left+cr.width*acc/tw,lo=rs[k].right-rs[k].width*0.15,hi=rs[k+1].left+rs[k+1].width*0.15;bd.push(Math.min(Math.max(e,Math.min(lo,hi)),Math.max(lo,hi)));}
+ [...ds].forEach((d,k)=>{const r=rs[k],x0=k===0?cr.left:bd[k-1],x1=k===ds.length-1?cr.right:bd[k];
   d.style.setProperty('--el',(r.left-x0)+'px');
   d.style.setProperty('--er',(x1-r.right)+'px');});
 }
