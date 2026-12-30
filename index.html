@@ -257,7 +257,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.30-10';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.30-11';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -298,7 +298,7 @@ const FONTS=[
 ];
 const defPlayer=i=>({name:'プレイヤー'+(i+1),color:PALETTE[i%PALETTE.length],score:0,rounds:[]});
 let st={digits:3,font:2,customFont:'',bold:true,lines:true,neg:true,scale:100,rows:null,cols:null,
-  mode:'total',rounds:5,rdigits:2,subPct:30,totW:20,theme:'color',bigSub:false,dec:false,gapTop:false,graph:false,kColor:'#d63a3a',tType:'turn',tH:0,tM:0,tS:30,tRotate:true,tSound:true,tWarn:5,tCenti:true,tBar:true,tFischer:false,tInc:5,tBzPat:'long',tBzHz:116,tBzLen:1.0,tBarDir:'auto',tCsPct:50,turnIdx:0,bigDelta:true,nameFont:'',nameScale:100,negRed:true,subStyle:'emoji',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
+  mode:'total',rounds:5,rdigits:2,subPct:30,totW:20,theme:'color',bigSub:false,dec:false,gapTop:false,graph:false,gBarDir:'auto',kColor:'#d63a3a',tType:'turn',tH:0,tM:0,tS:30,tRotate:true,tSound:true,tWarn:5,tCenti:true,tBar:true,tFischer:false,tInc:5,tBzPat:'long',tBzHz:116,tBzLen:1.0,tBarDir:'auto',tCsPct:50,turnIdx:0,bigDelta:true,nameFont:'',nameScale:100,negRed:true,subStyle:'emoji',subEmoji:'⭐',players:[defPlayer(0),defPlayer(1)]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.invert&&!s.theme)s.theme='white';if(s&&Array.isArray(s.players)){/* 保存データの版ごとのフォント番号の移行（古い版のときだけ1回だけ行う）。
    v4の版には読み込むたびに番号がずれる不具合があったので、v4で保存されたフォントは初期フォントに戻す */
  const v=+s.v||1;
@@ -573,7 +573,7 @@ function mkGraph(pn,p){if(!st.graph)return null;const th=themeOf(p),t=theme();
 function renderGraph(){if(!st.graph)return;
  const vals=st.players.map(p=>st.mode==='round'?totalOf(p):p.score),top=Math.max(...vals),base=Math.min(0,...vals);
  const list=st.mode==='round'?(rEls?rEls.rows.map(r=>r&&{bar:r.bar,pn:r.tot}):[]):els.map(e=>e&&{bar:e.bar,pn:e.pn});
- list.forEach((o,i)=>{if(!o||!o.bar)return;barDir(o,BR(o.pn));setBar(o,top>base?(vals[i]-base)/(top-base):0);});}
+ list.forEach((o,i)=>{if(!o||!o.bar)return;barDir(o,BR(o.pn),st.gBarDir||'auto');setBar(o,top>base?(vals[i]-base)/(top-base):0);});}
 function renderGaps(){renderGraph();const on=st.gapTop&&st.players.length>1;
  const vals=st.players.map(p=>st.mode==='round'?totalOf(p):p.score),top=Math.max(...vals);
  const spans=st.mode==='round'?(rEls?rEls.rows.map(r=>r&&r.gp):[]):els.map(e=>e&&e.gp);
@@ -864,7 +864,7 @@ function buildTimer(){
  layoutTimer();tRender();
 }
 /* 残り時間バーの向き：上から減る（縦）／右から減る（横）。自動のときは枠が横長（幅が高さの1.6倍以上）なら横 */
-function barDir(e,r){const d=st.tBarDir||'auto';const hz=d==='right'||(d==='auto'&&r.width>=r.height*1.6);e.bar.classList.toggle('hz',hz);}
+function barDir(e,r,d0){const d=d0||st.tBarDir||'auto';const hz=d==='right'||(d==='auto'&&r.width>=r.height*1.6);e.bar.classList.toggle('hz',hz);}
 function setBar(e,f){f=(Math.max(0,Math.min(1,f))*100)+'%';
  if(e.bar.classList.contains('hz')){e.bar.style.width=f;e.bar.style.height='100%';}else{e.bar.style.height=f;e.bar.style.width='';}}
 const kSec=()=>(+st.tH||0)*3600+(+st.tM||0)*60+(+st.tS||0);
@@ -1233,6 +1233,7 @@ function drawSettings(){
   <label><input type="checkbox" id="sGapTop"${st.gapTop?' checked':''}> トップとの差を表示</label>
   <label><input type="checkbox" id="sDec"${st.dec?' checked':''}> 小数第一位を表示（麻雀用など）</label>
   <label><input type="checkbox" id="sGraph"${st.graph?' checked':''}> 得点をバーで表示（トップを100%）</label></div></div>
+ <div class="row"><label>得点バーの向き</label><select id="sGBarDir"><option value="auto"${(st.gBarDir||'auto')==='auto'?' selected':''}>自動（枠の形に合わせる）</option><option value="top"${st.gBarDir==='top'?' selected':''}>下から上へ伸びる</option><option value="right"${st.gBarDir==='right'?' selected':''}>左から右へ伸びる</option></select></div>
  <div class="row"><label>背景</label><select id="sTheme"><option value="color"${theme()==='color'?' selected':''}>プレイヤーカラー（白文字）</option><option value="white"${theme()==='white'?' selected':''}>白背景（色文字）</option><option value="black"${theme()==='black'?' selected':''}>黒背景（色文字）</option></select></div>
  <div style="margin-top:14px;color:#aaa;font-size:14px">プレイヤー（色・名前・合計モードの得点）</div>
  ${st.players.map((p,i)=>`
@@ -1287,6 +1288,7 @@ function drawSettings(){
  box.querySelector('#sTWarn').onchange=e=>{const v=Math.max(0,Math.min(60,parseInt(e.target.value,10)||0));e.target.value=v;st.tWarn=v;save();};
  box.querySelector('#sTheme').onchange=e=>{st.theme=e.target.value;delete st.invert;save();build();};
  box.querySelector('#sBigSub').onchange=e=>{st.bigSub=e.target.checked;save();};
+ box.querySelector('#sGBarDir').onchange=e=>{st.gBarDir=e.target.value;save();renderGraph();};
  box.querySelector('#sGraph').onchange=e=>{st.graph=e.target.checked;save();build();};
  box.querySelector('#sGapTop').onchange=e=>{st.gapTop=e.target.checked;save();renderGaps();};
  box.querySelector('#sNegRed').onchange=e=>{st.negRed=e.target.checked;save();board.classList.toggle('negred',st.negRed);};
