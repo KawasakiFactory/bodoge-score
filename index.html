@@ -265,7 +265,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.31-1';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.31-2';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -585,9 +585,12 @@ function mkGraph(pn,p){if(!st.graph)return null;const th=themeOf(p),t=theme();
  pn.prepend(box);bar.box=box;return bar;}
 function renderGraph(){if(!st.graph)return;
  const vals=st.players.map(p=>st.mode==='round'?totalOf(p):p.score),top=Math.max(...vals),base=Math.min(0,...vals);
- const list=st.mode==='round'?(rEls?rEls.rows.map(r=>r&&{bar:r.bar,pn:r.tot}):[]):els.map(e=>e&&{bar:e.bar,pn:e.pn});
+ const list=st.mode==='round'?(rEls?rEls.rows.map(r=>r&&{bar:r.bar,pn:r.tot,num:r.val}):[]):els.map(e=>e&&{bar:e.bar,pn:e.pn,num:e.cells&&e.cells[0]&&e.cells[0].ch});
  list.forEach((o,i)=>{if(!o||!o.bar)return;const r=BR(o.pn);
-  if(!o.bar.box.classList.contains('gfull'))o.bar.box.style.inset=Math.round(Math.min(r.width,r.height)*0.07)+'px';
+  /* 白いバーの高さは数字の高さに合わせ、周りの光彩の分だけ少し余裕をとる。左右は枠の端から少し内側 */
+  if(!o.bar.box.classList.contains('gfull')&&o.num){const n=BR(o.num),fs=parseFloat(getComputedStyle(o.num).fontSize)||40,pad=Math.max(4,fs*0.05),gh=fs*0.98;
+   const cy=(n.top+n.bottom)/2-r.top,t=Math.max(2,cy-gh/2-pad),b=Math.max(2,r.bottom-r.top-(cy+gh/2+pad)),sx=Math.max(6,Math.min(r.width,r.height)*0.04);
+   Object.assign(o.bar.box.style,{top:t+'px',bottom:b+'px',left:sx+'px',right:sx+'px'});}
   barDir(o,r,st.gBarDir||'auto');setBar(o,top>base?(vals[i]-base)/(top-base):0);});}
 function renderGaps(){renderGraph();const on=st.gapTop&&st.players.length>1;
  const vals=st.players.map(p=>st.mode==='round'?totalOf(p):p.score),top=Math.max(...vals);
