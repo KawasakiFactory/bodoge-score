@@ -257,7 +257,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.30-7';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.30-8';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -565,7 +565,7 @@ const DELTA_MS=1600;  /* 名前横の増減表示と中央の増減表示は同�
 function mkGraph(pn,p){if(!st.graph)return null;const th=themeOf(p),t=theme();
  const bar=document.createElement('div');bar.className='tbar';
  bar.style.background=t==='color'?p.color:t==='white'?hexA(p.color,.42):hexA(th.num,.45);
- if(t==='color'){pn.style.background='#000';pn.classList.add('barblk');}
+ if(t==='color'){pn.style.background=`color-mix(in srgb,${p.color} 30%,#000)`;pn.classList.add('barblk');}  /* 得点のない部分は明るさ30%のプレイヤーカラー */
  bar.style.setProperty('--bc',p.color);bar.classList.toggle('ledge',isLight(p.color));pn.prepend(bar);return bar;}
 function renderGraph(){if(!st.graph)return;
  const vals=st.players.map(p=>st.mode==='round'?totalOf(p):p.score),top=Math.max(...vals),base=Math.min(0,...vals);
