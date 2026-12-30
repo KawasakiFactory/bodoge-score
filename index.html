@@ -133,7 +133,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 .tpanel .name,.tpanel .tdig{position:relative;z-index:1}
 /* 得点グラフ（オプション）：数字・名前はバーの上に。増減でなめらかに伸び縮み */
 .panel>.name,.panel>.digits,.rtot>.rval{position:relative;z-index:1}
-:is(.panel,.rtot) .tbar{transition:height .35s ease,width .35s ease}
+:is(.panel:not(.tpanel),.rtot) .tbar{transition:height .35s ease,width .35s ease}  /* タイマーのバーには付けない（遅れて表示されるため） */
 .tpanel .tc{display:inline-block;text-align:center}
 /* カウントダウン音の秒数以下になったら数字のまわりを赤く光らせる */
 .tpanel .tdig.warn,.dkg .tdig.warn,.tpanel .tdig.lightbg.warn{text-shadow:0 0 .03em #ff2a2a,0 0 .08em rgba(255,30,30,.95),0 0 .18em rgba(255,20,20,.8),0 0 .35em rgba(255,0,0,.6),0 0 .6em rgba(255,0,0,.4),0 0 1em rgba(255,0,0,.25),0 0 1.5em rgba(255,0,0,.12)!important}
@@ -257,7 +257,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.30-9';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.30-10';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
