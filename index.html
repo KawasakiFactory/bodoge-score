@@ -264,7 +264,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.31-11';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2027.01.01-1';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -529,14 +529,19 @@ function renderEmoji(e,v){
  for(let k=0;k<fives;k++)add('5');
  for(let k=0;k<ones;k++)add('');
 }
+/* アンドゥの記録：同じ人の同じ欄を、増減表示が消える前（DELTA_MS以内）に続けて押した分は1回にまとめる。
+   例：12点から+1を7回続けて19 → アンドゥ1回で12に戻る */
+function pushUndo(e){const L=undo[undo.length-1],now=performance.now();
+ if(L&&!L.snap&&L.i===e.i&&L.r===e.r&&now-L.t<DELTA_MS){L.t=now;return;}
+ e.t=now;undo.push(e);if(undo.length>300)undo.shift();}
 function subTap(i,d){
  const p=st.players[i];const v=p.sub||0;const nv=Math.max(st.neg?-999:0,Math.min(9999,v+d));
- if(nv===v)return;undo.push({i,r:-2,v});if(undo.length>300)undo.shift();p.sub=nv;save();sfx(d);render(i);
+ if(nv===v)return;pushUndo({i,r:-2,v});p.sub=nv;save();sfx(d);render(i);
  if(st.bigSub)bigShow(i,nv-v,st.subStyle==='emoji'?firstGrapheme(st.subEmoji):'サブ','u'+i);}
 function tap(i,d){
  const p=st.players[i];const nv=clampV(Math.round((p.score+d)*10)/10);
  if(nv===p.score)return;
- undo.push({i,r:-1,v:p.score});if(undo.length>300)undo.shift();
+ pushUndo({i,r:-1,v:p.score});
  const real=nv-p.score,b0=p.score;p.score=nv;save();sfx(d,overtook(i,b0,nv));render(i);showDelta(i,real);bigShow(i,real,'','s'+i);
 }
 /* 増減を画面中央に大きく表示（設定でオン）。同じプレイヤー・同じ欄の連続入力は合算 */
@@ -679,7 +684,7 @@ function renderRow(i){
 function rtap(i,r,d){
  const p=st.players[i],rs=roundsOf(p);const nv=clampD(Math.round((rs[r]+d)*10)/10,st.rdigits);
  if(nv===rs[r])return;
- undo.push({i,r,v:rs[r]});if(undo.length>300)undo.shift();
+ pushUndo({i,r,v:rs[r]});
  const real=nv-rs[r],b0=totalOf(p);rs[r]=nv;save();sfx(d,overtook(i,b0,totalOf(p)));renderRow(i);bigShow(i,real,roundName(r),'r'+i+'_'+r);
 }
 
