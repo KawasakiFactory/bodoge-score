@@ -264,7 +264,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.31-4';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.31-5';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -350,7 +350,11 @@ function tint(hex){const c=rgb(hex).map(x=>Math.round(x+(255-x)*TINT));return '#
 const rangeOf=d=>({max:Math.pow(10,d)-1,min:st.neg?-(Math.pow(10,d-1)-1):0});
 const maxVal=()=>rangeOf(st.digits).max, minVal=()=>rangeOf(st.digits).min;
 const clampD=(v,d)=>{const r=rangeOf(d);return Math.max(r.min,Math.min(r.max,v));};
-const clampV=v=>clampD(v,st.digits);
+/* 桁の自動追加：設定した桁数で足りない得点になったら桁を増やし、足りるようになったら設定の桁数に戻す（設定より少なくはしない）。最大9桁 */
+const needD=v=>{const a=Math.floor(Math.abs(Math.round(v*10)/10));return String(a).length+(v<0?1:0);};
+const curD=()=>Math.min(9,Math.max(st.digits,...st.players.map(p=>needD(p.score||0))));
+let builtD=0;
+const clampV=v=>clampD(v,9);
 /* フォントごとの設定：plain=名前などは通常フォントで表示、minus=マイナス記号に使う文字 */
 const fOpt=()=>(FONTS[st.font]&&FONTS[st.font][2])||{};
 const isDigital=()=>!!fOpt().plain;
@@ -453,7 +457,7 @@ function build(){
 
 /* ===== 合計モード ===== */
 function buildTotal(){
- board.style.gap='6px';
+ board.style.gap='6px';builtD=curD();
  st.players.forEach((p,i)=>{
   const pn=document.createElement('div');pn.className='panel';
   const th=themeOf(p);
@@ -466,7 +470,7 @@ function buildTotal(){
   const dl=document.createElement('span');dl.className='delta';
   const gp=document.createElement('span');gp.className='gapt';
   nm.append(t,dl,gp);nm.style.fontFamily=nameFontStack();
-  const {dg,cells}=st.dec?makeDigits(st.digits+1,d=>tap(i,d/10),true):makeDigits(st.digits,d=>tap(i,d));
+  const {dg,cells}=st.dec?makeDigits(curD()+1,d=>tap(i,d/10),true):makeDigits(curD(),d=>tap(i,d));
   dg.style.color=th.num;  /* 得点の数字：通常は白、白背景・黒背景ではプレイヤーカラー */
   dg.classList.add('shadownum');  /* 全色で影 */
   if(isLight(p.color)&&theme()==='color')dg.classList.add('lightbg');
@@ -488,7 +492,8 @@ function buildTotal(){
  layout();
  st.players.forEach((_,i)=>render(i));
 }
-function render(i){const e=els[i];if(!e)return;renderGaps();if(st.dec)paint(e.cells,Math.round(st.players[i].score*10),e.dg,2);else paint(e.cells,st.players[i].score,e.dg);
+function render(i){if((st.mode==='total'||st.mode==='sub')&&builtD&&curD()!==builtD){build();return;}  /* 必要な桁数が変わったら作り直す */
+ const e=els[i];if(!e)return;renderGaps();if(st.dec)paint(e.cells,Math.round(st.players[i].score*10),e.dg,2);else paint(e.cells,st.players[i].score,e.dg);
  if(e.sv){const v=st.players[i].sub||0;const t=(v<0?minusChar():'')+Math.abs(v);const ch=t.length!==e.sv.textContent.length;
   e.sv.textContent=t;e.sv.classList.toggle('isneg',v<0);
   const emo=st.subStyle==='emoji'&&v>=0;
@@ -694,7 +699,7 @@ function calcGrid(){
  const n=st.players.length;const {W,H}=inner();let best=null;
  if(st.rows&&st.cols&&st.rows*st.cols>=n)best={c:st.cols,r:st.rows};
  else{for(let c=1;c<=n;c++){const r=Math.ceil(n/c);const pw=(W-(c-1)*GAP)/c,ph=(H-(r-1)*GAP)/r;
-  const f=fitFont(pw,ph,st.digits);if(!best||f>best.f+0.5)best={c,r,f};}}
+  const f=fitFont(pw,ph,curD());if(!best||f>best.f+0.5)best={c,r,f};}}
  return best;
 }
 function layout(){
@@ -717,7 +722,7 @@ function sizePanel(i){
   e.sb.style.fontSize=Math.max(8,Math.min(subH*0.78,r.width*0.94/(chars*ratio*1.04)))+'px';
   mainH-=subH+r.width*0.02;
   const v=st.players[i].sub||0;if(st.subStyle==='emoji'&&v>=0)renderEmoji(e,v);}
- const nd=st.digits+(st.dec?0.6:0);  /* 小数第一位は0.6桁分 */
+ const nd=curD()+(st.dec?0.6:0);  /* 小数第一位は0.6桁分 */
  const ff=fitFont(r.width,r.height,nd)*s;
  let padX=r.width*(0.02+(1-s)/2*0.96);const padY=mainH*(1-s)/2;
  /* 桁の間隔を詰める：見た目の数字は寄せて表示（操作できる範囲は extendHits で枠を桁数で等分したまま） */
@@ -1199,7 +1204,7 @@ function drawSettings(){
  <div class="sec">合計モード</div>
  <div class="row"><label>並び（縦×横）</label>${step('rm',g.r,'rp')}<span style="font-size:20px">×</span>${step('cm',g.c,'cp')}
   <button data-a="auto">${st.rows?'自動に戻す':'自動（現在）'}</button></div>
- <div class="row"><label>桁数</label>${step('dm',st.digits,'dp')}<span class="rng">範囲 ${minVal()} 〜 ${maxVal()}</span></div>
+ <div class="row"><label>桁数</label>${step('dm',st.digits,'dp')}<span class="rng">範囲 ${minVal()} 〜 ${maxVal()}（超えたら自動で桁が増える）</span></div>
  <div class="sec sep">ラウンド合計モード</div>
  <div class="row"><label>ラウンド数</label>${step('nm',st.rounds,'np')}</div>
  <div class="row"><label>1ラウンドの桁数</label>${step('qm',st.rdigits,'qp')}<span class="rng">範囲 ${rr.min} 〜 ${rr.max}</span></div>
@@ -1280,7 +1285,7 @@ function drawSettings(){
   if(a==='cp'&&c<n){c++;r=Math.ceil(n/c);} if(a==='cm'&&c>1){c--;r=Math.ceil(n/c);}
   if(/^[rc][pm]$/.test(a)){st.rows=r;st.cols=c;}
   if(a==='dp'&&st.digits<6)st.digits++;
-  if(a==='dm'&&st.digits>1){st.digits--;st.players.forEach(p=>p.score=clampV(p.score));}
+  if(a==='dm'&&st.digits>1){st.digits--;}  /* 得点はそのまま（足りない分は桁が自動で増える） */
   if(a==='np'&&st.rounds<20)st.rounds++;
   if(a==='nm'&&st.rounds>1)st.rounds--;
   if(a==='qp'&&st.rdigits<4)st.rdigits++;
