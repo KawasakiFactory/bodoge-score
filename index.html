@@ -264,7 +264,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2026.12.31-6';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2026.12.31-7';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -801,7 +801,7 @@ const tFull=()=>Math.max(1,(+st.tH||0)*3600+(+st.tM||0)*60+(+st.tS||0))*1000;
 const tLeft=()=>tm.running?Math.max(0,tm.end-performance.now()):(tm.left??(st.mode==='timer'&&st.tType==='kitchen'?kSec()*1000:tFull()));
 let actx=null;
 /* 増減の効果音（音声ファイルなし。音階の周波数と波形で直接鳴らし、短く減衰させる）
-   単音：上がる C6 / 下がる G4。2音ステップ：D5→A5 / A4→D4。スライド：C5→G5 / C5→F4 へなめらかに。
+   単音：上がる C6 / 下がる G4。2音ステップ：D5→A5 / A4→D4。スライド：4音で約0.3秒（C5→D5→E5→G5 / C5→A4→G4→F4）。
    100以上の増減（オプション）：上がる ド・ミ・ソ・ド、下がる E4→A3 の低い2音 */
 function sfxNote(f,at,dur,type,vol,f2){try{const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(f,at);if(f2)o.frequency.exponentialRampToValueAtTime(f2,at+dur);
  g.gain.setValueAtTime(0.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+0.006);g.gain.exponentialRampToValueAtTime(0.0001,at+dur);o.connect(g);g.connect(actx.destination);o.start(at);o.stop(at+dur+0.02);}catch(e){}}
@@ -809,7 +809,7 @@ function sfx(d){if(!st.sfx||st.sfx==='off'||!d)return;audioInit();if(!actx)retur
  if(st.sfxBig&&Math.abs(d)>=100){if(up)[523.3,659.3,784,1046.5].forEach((f,k)=>sfxNote(f,t+k*0.06,k===3?0.18:0.07,'triangle',0.22));
   else{sfxNote(330,t,0.09,'square',0.07);sfxNote(220,t+0.09,0.16,'square',0.07);}return;}
  if(st.sfx==='single')sfxNote(up?1046.5:392,t,0.075,'triangle',0.22);
- else if(st.sfx==='slide')sfxNote(523.3,t,0.11,'sine',0.25,up?784:349.2);
+ else if(st.sfx==='slide')(up?[523.3,587.3,659.3,784]:[523.3,440,392,349.2]).forEach((f,k)=>sfxNote(f,t+k*0.075,k===3?0.09:0.07,'sine',0.25));  /* 4音で合計約0.3秒：ド・レ・ミ・ソ／ド・ラ・ソ・ファ */
  else{const [a,b]=up?[587.3,880]:[440,293.7];sfxNote(a,t,0.055,'triangle',0.22);sfxNote(b,t+0.05,0.07,'triangle',0.22);}}
 function audioInit(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();}catch(e){}}
 /* カウントダウンの「ピッ」。約793Hzの四角っぽい音（奇数倍音だけ）を約0.09秒鳴らし、そのあと素早く消える */
@@ -1274,7 +1274,7 @@ function drawSettings(){
   <label><input type="checkbox" id="sGapTop"${st.gapTop?' checked':''}> トップとの差を表示</label>
   <label><input type="checkbox" id="sDec"${st.dec?' checked':''}> 小数第一位を表示（麻雀用など）</label>
   <label><input type="checkbox" id="sGraph"${st.graph?' checked':''}> 得点をバーで表示（トップを100%）</label></div></div>
- <div class="row"><label>増減の効果音</label><select id="sSfx"><option value="off"${st.sfx==='off'?' selected':''}>なし</option><option value="single"${st.sfx==='single'?' selected':''}>単音（ピッ／ポッ）</option><option value="step"${(st.sfx||'step')==='step'?' selected':''}>2音ステップ（コイン風）</option><option value="slide"${st.sfx==='slide'?' selected':''}>スライド（なめらか）</option></select>
+ <div class="row"><label>増減の効果音</label><select id="sSfx"><option value="off"${st.sfx==='off'?' selected':''}>なし</option><option value="single"${st.sfx==='single'?' selected':''}>単音（ピッ／ポッ）</option><option value="step"${(st.sfx||'step')==='step'?' selected':''}>2音ステップ（コイン風）</option><option value="slide"${st.sfx==='slide'?' selected':''}>スライド（4音で上がる／下がる）</option></select>
   <label style="color:#eee;min-width:0"><input type="checkbox" id="sSfxBig"${st.sfxBig!==false?' checked':''}> 100以上の増減は特別な音</label></div>
  <div class="row"><label>得点バーの向き</label><select id="sGBarDir"><option value="auto"${(st.gBarDir||'auto')==='auto'?' selected':''}>自動（枠の形に合わせる）</option><option value="top"${st.gBarDir==='top'?' selected':''}>下から上へ伸びる</option><option value="right"${st.gBarDir==='right'?' selected':''}>左から右へ伸びる</option></select></div>
  <div class="row"><label>背景</label><select id="sTheme"><option value="color"${theme()==='color'?' selected':''}>プレイヤーカラー（白文字）</option><option value="white"${theme()==='white'?' selected':''}>白背景（色文字）</option><option value="black"${theme()==='black'?' selected':''}>黒背景（色文字）</option></select></div>
