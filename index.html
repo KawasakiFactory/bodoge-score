@@ -264,7 +264,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2027.01.01-3';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2027.01.01-4';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -823,7 +823,7 @@ function richLoad(){if(!actx)return;['u','d','s'].forEach(k=>{if(richBuf[k]!==un
  const pr=actx.decodeAudioData(a.buffer,x=>{richBuf[k]=x;},()=>{});if(pr&&pr.catch)pr.catch(()=>{});}catch(e){}});}
 function richPlay(up,k0){const b=richBuf[k0||(up?'u':'d')];if(!b)return false;try{
  if(richSrc){const o=richSrc;o.g.gain.setTargetAtTime(0,actx.currentTime,0.015);o.s.stop(actx.currentTime+0.08);}  /* 連打した時は前の音を素早く消してから鳴らす */
- const s=actx.createBufferSource(),g=actx.createGain();s.buffer=b;g.gain.value=0.9;s.connect(g);g.connect(actx.destination);s.start();richSrc={s,g};return true;}catch(e){return false;}}
+ const s=actx.createBufferSource(),g=actx.createGain();s.buffer=b;g.gain.value=0.3;  /* スタP画面の効果音くらいの音量 */s.connect(g);g.connect(actx.destination);s.start();richSrc={s,g};return true;}catch(e){return false;}}
 function sfx(d,over){if(!st.sfx||st.sfx==='off'||!d)return;audioInit();if(!actx)return;const t=actx.currentTime+0.005,up=d>0;if(st.sfx==='rich')richLoad();
  if(st.sfx==='rich'&&up&&((over&&st.sfxTop!==false)||(st.sfxBig&&Math.abs(d)>=100))&&richPlay(true,'s'))return;  /* リッチ：特別な成功音 */
  if(over&&st.sfxTop!==false){[784,1046.5,1318.5,1568].forEach((f,k)=>sfxNote(f,t+k*0.05,0.06,'triangle',0.2));sfxNote(2093,t+0.2,0.32,'triangle',0.2);sfxNote(1568,t+0.2,0.32,'sine',0.12);return;}  /* 追い抜き：ソ・ド・ミ・ソと駆け上がって高いドをのばす */
