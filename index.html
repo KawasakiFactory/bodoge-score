@@ -264,7 +264,7 @@ body.inv #ctrl #resetBtn.armed{color:#fff}
 <script>
 (function(){
 const KEY='kawasaki-scoreboard-v1';
-const APP_VER='2027.01.01-4';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
+const APP_VER='2027.01.01-5';  /* 更新のたびに変える：設定画面の見出し横に出して、最新版かを確かめられるように */
 let stpOn=false,stpBusy=false,rotOn=false;
 const PALETTE=['#d63a3a','#2f6fdb','#e8b21f','#2e9e55','#8a4fd1','#ec7a2c','#3fbfe8','#ee7fb4','#8c8c94','#7a4a2a','#f2f2f2','#1e1e22'];
 const FONTS=[
@@ -355,7 +355,9 @@ const clampD=(v,d)=>{const r=rangeOf(d);return Math.max(r.min,Math.min(r.max,v))
 /* 桁の自動追加：設定した桁数で足りない得点になったら桁を増やし、足りるようになったら設定の桁数に戻す（設定より少なくはしない）。最大9桁 */
 const needD=v=>{const a=Math.floor(Math.abs(Math.round(v*10)/10));return String(a).length+(v<0?1:0);};
 const curD=()=>Math.min(9,Math.max(st.digits,...st.players.map(p=>needD(p.score||0))));
-let builtD=0;
+let builtD=0,builtRD=0;
+/* ラウンドの各欄も同じく自動で桁を増やす（全ラウンド・全員で共通の桁数） */
+const curRD=()=>Math.min(9,Math.max(st.rdigits,...st.players.flatMap(p=>roundsOf(p).map(v=>needD(v||0)))));
 const clampV=v=>clampD(v,9);
 /* フォントごとの設定：plain=名前などは通常フォントで表示、minus=マイナス記号に使う文字 */
 const fOpt=()=>(FONTS[st.font]&&FONTS[st.font][2])||{};
@@ -624,7 +626,7 @@ function showDelta(i,d){
 
 /* ===== ラウンド合計モード ===== */
 function buildRound(){
- board.style.gap='3px';
+ board.style.gap='3px';builtRD=curRD();
  const R=st.rounds;rEls={heads:[],rows:[]};
  for(let r=-1;r<R;r++){const h=document.createElement('div');h.className='rh'+(r<0?'':' rhe');h.textContent=r<0?'':roundName(r);
   h.style.fontFamily=nameFontStack();
@@ -645,7 +647,7 @@ function buildRound(){
   rs.forEach((_,r)=>{
    const cell=document.createElement('div');cell.className='rcell';
    cell.style.background=tc;cell.style.color='#111';  /* ラウンド欄は背景が薄いので常に黒 */
-   const d=st.dec?makeDigits(st.rdigits+1,dv=>rtap(i,r,dv/10),true):makeDigits(st.rdigits,dv=>rtap(i,r,dv));cell.append(d.dg);board.append(cell);
+   const d=st.dec?makeDigits(builtRD+1,dv=>rtap(i,r,dv/10),true):makeDigits(builtRD,dv=>rtap(i,r,dv));cell.append(d.dg);board.append(cell);
    row.cells.push({cell,dg:d.dg,cells:d.cells});
   });
   rEls.rows.push(row);
@@ -676,6 +678,7 @@ document.getElementById('rnmCancel').addEventListener('click',()=>closeRename())
 rnmIn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();closeRename(rnmIn.value);}});
 rnm.addEventListener('pointerdown',e=>{if(e.target===rnm)closeRename();});
 function renderRow(i){
+ if(st.mode==='round'&&builtRD&&curRD()!==builtRD){build();return;}  /* 必要な桁数が変わったら作り直す */
  const row=rEls&&rEls.rows[i];if(!row)return;const p=st.players[i];renderGaps();
  roundsOf(p).forEach((v,r)=>st.dec?paint(row.cells[r].cells,Math.round(v*10),row.cells[r].dg,2):paint(row.cells[r].cells,v,row.cells[r].dg));
  const t=totalOf(p);
@@ -684,7 +687,7 @@ function renderRow(i){
  if(row.val.textContent.length>unitsT)layoutRound();
 }
 function rtap(i,r,d){
- const p=st.players[i],rs=roundsOf(p);const nv=clampD(Math.round((rs[r]+d)*10)/10,st.rdigits);
+ const p=st.players[i],rs=roundsOf(p);const nv=clampD(Math.round((rs[r]+d)*10)/10,9);
  if(nv===rs[r])return;
  pushUndo({i,r,v:rs[r]});
  const real=nv-rs[r],b0=totalOf(p);rs[r]=nv;save();sfx(d,overtook(i,b0,totalOf(p)));renderRow(i);bigShow(i,real,roundName(r),'r'+i+'_'+r);
@@ -744,7 +747,7 @@ let unitsT=3;
 /* ラウンド欄と合計欄は完全に同じ文字サイズ・同じ縦位置で表示 */
 function layoutRound(){
  if(!rEls||!rEls.rows.length)return;
- const D=st.rdigits;
+ const D=builtRD||st.rdigits;
  unitsT=Math.max(D+1,...rEls.rows.map(r=>r.val.textContent.length-(st.dec?1.2:0)));  /* 小数点以下は半分の大きさなので少なめに数える */
 
  /* 合計欄の幅は設定の％（操作ボタンが収まる幅は確保）、残りをラウンド数で等分 */
@@ -1240,7 +1243,7 @@ function drawSettings(){
  <div class="row"><label>桁数</label>${step('dm',st.digits,'dp')}<span class="rng">範囲 ${minVal()} 〜 ${maxVal()}（超えたら自動で桁が増える）</span></div>
  <div class="sec sep">ラウンド合計モード</div>
  <div class="row"><label>ラウンド数</label>${step('nm',st.rounds,'np')}</div>
- <div class="row"><label>1ラウンドの桁数</label>${step('qm',st.rdigits,'qp')}<span class="rng">範囲 ${rr.min} 〜 ${rr.max}</span></div>
+ <div class="row"><label>1ラウンドの桁数</label>${step('qm',st.rdigits,'qp')}<span class="rng">範囲 ${rr.min} 〜 ${rr.max}（超えたら自動で桁が増える）</span></div>
  ${advBtn('round')}
  <div class="advg" data-g="round"${advOpen.round?'':' style="display:none"'}>
  <div class="row"><label>合計欄の幅</label><input type="range" id="sTotW" min="10" max="60" step="5" value="${st.totW||20}" style="flex:1;min-width:160px"><b id="sTotWV" style="min-width:48px;text-align:right">${st.totW||30}%</b></div>
@@ -1326,7 +1329,7 @@ function drawSettings(){
   if(a==='np'&&st.rounds<20)st.rounds++;
   if(a==='nm'&&st.rounds>1)st.rounds--;
   if(a==='qp'&&st.rdigits<4)st.rdigits++;
-  if(a==='qm'&&st.rdigits>1){st.rdigits--;st.players.forEach(p=>{const rs=roundsOf(p);rs.forEach((v,k)=>rs[k]=clampD(v,st.rdigits));});}
+  if(a==='qm'&&st.rdigits>1){st.rdigits--;}  /* 得点はそのまま（足りない分は桁が自動で増える） */
   st.players.forEach(roundsOf);
   undo.length=0;save();build();drawSettings();});
  box.querySelector('#sFont').onchange=e=>{st.font=+e.target.value;save();drawSettings();};
