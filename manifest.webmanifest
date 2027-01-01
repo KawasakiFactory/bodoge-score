@@ -1,7 +1,7 @@
 {
-  "name": "スコアボード",
-  "short_name": "スコア",
-  "description": "ボードゲーム用の得点表示アプリ",
+  "name": "Material Point",
+  "short_name": "Material Point",
+  "description": "ボドゲ便利アプリ：スタートプレイヤー決め・得点表示・タイマー",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",
